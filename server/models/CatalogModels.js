@@ -1,0 +1,137 @@
+const mongoose = require('mongoose');
+
+const DestinationSchema = new mongoose.Schema({
+  name: { type: String, required: true, trim: true },
+  slug: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
+  shortDescription: { type: String, required: true },
+  detailedDescription: { type: String, default: '' },
+  featuredImage: { type: String, default: '' },
+  featuredImageCaption: { type: String, default: '' },
+  gallery: [{ type: String }],
+  galleryCaptions: [{ type: String }],
+  location: { type: String, default: '' },
+  region: { type: String, default: 'Northern Pakistan', index: true },
+  bestSeason: { type: String, default: '' },
+  activities: [{ type: String }],
+  travelInfo: { type: String, default: '' },
+  difficulty: { type: String, enum: ['Easy', 'Moderate', 'Strenuous', 'All Levels', ''], default: '' },
+  altitude: { type: String, default: '' },
+  permitsRequired: { type: String, default: 'None' },
+  isFeatured: { type: Boolean, default: false, index: true },
+  status: {
+    type: String,
+    enum: ['draft', 'pending_review', 'approved', 'published', 'rejected', 'archived', 'scheduled'],
+    default: 'draft',
+    index: true,
+  },
+  scheduledPublishAt: { type: Date, default: null },
+  rejectionReason: { type: String, default: '' },
+  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  publishedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  publishedAt: { type: Date, default: null },
+  seoTitle: { type: String, default: '' },
+  seoDescription: { type: String, default: '' },
+  deletedAt: { type: Date, default: null },
+}, { timestamps: true });
+
+const ItineraryDaySchema = new mongoose.Schema({
+  dayNumber: { type: Number, required: true },
+  title: { type: String, required: true },
+  description: { type: String, required: true },
+  meals: { type: String, default: '' },
+  accommodation: { type: String, default: '' },
+}, { _id: true });
+
+const DepartureDateSchema = new mongoose.Schema({
+  startDate: { type: Date, required: true },
+  endDate: { type: Date },
+  totalSpots: { type: Number, default: 12 },
+  bookedSpots: { type: Number, default: 0 },
+  priceOverride: { type: Number, default: null },
+  status: { type: String, enum: ['open', 'limited', 'full', 'cancelled'], default: 'open' },
+}, { _id: true });
+
+const TourPackageSchema = new mongoose.Schema({
+  title: { type: String, required: true, trim: true },
+  slug: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
+  destinationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Destination', index: true },
+  destinationName: { type: String, default: '' },
+  shortDescription: { type: String, required: true },
+  fullDescription: { type: String, default: '' },
+  duration: { type: String, required: true }, // e.g., "7 Days / 6 Nights"
+  durationDays: { type: Number, default: 1 },
+  startingPrice: { type: Number, required: true, min: 0 },
+  currency: { type: String, enum: ['USD', 'PKR', 'EUR', 'GBP'], default: 'USD' },
+  discountedPrice: { type: Number, default: null },
+  category: { type: String, default: 'Adventure', index: true },
+  travelType: { type: String, default: 'Group Tour', index: true },
+  difficulty: { type: String, enum: ['Easy', 'Moderate', 'Strenuous'], default: 'Moderate', index: true },
+  minParticipants: { type: Number, default: 1 },
+  maxParticipants: { type: Number, default: 12 },
+  includedServices: [{ type: String }],
+  excludedServices: [{ type: String }],
+  accommodationDetails: { type: String, default: '' },
+  transportationDetails: { type: String, default: '' },
+  guideInfo: { type: String, default: '' },
+  mainImage: { type: String, default: '' },
+  mainImageCaption: { type: String, default: '' },
+  additionalImages: [{ type: String }],
+  additionalImageCaptions: [{ type: String }],
+  itineraryDays: [ItineraryDaySchema],
+  departureDates: [DepartureDateSchema],
+  relatedServices: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Service' }],
+  termsAndConditions: { type: String, default: '' },
+  isFeatured: { type: Boolean, default: false, index: true },
+  isPopular: { type: Boolean, default: false },
+  status: {
+    type: String,
+    enum: ['draft', 'pending_review', 'approved', 'published', 'rejected', 'archived', 'scheduled'],
+    default: 'draft',
+    index: true,
+  },
+  scheduledPublishAt: { type: Date, default: null },
+  rejectionReason: { type: String, default: '' },
+  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  publishedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  publishedAt: { type: Date, default: null },
+  seoTitle: { type: String, default: '' },
+  seoDescription: { type: String, default: '' },
+  deletedAt: { type: Date, default: null },
+}, { timestamps: true });
+
+const ServiceSchema = new mongoose.Schema({
+  name: { type: String, required: true, trim: true },
+  slug: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
+  category: { type: String, default: 'Travel Service', index: true },
+  description: { type: String, required: true },
+  image: { type: String, default: '' },
+  imageCaption: { type: String, default: '' },
+  price: { type: Number, default: null },
+  currency: { type: String, default: 'USD' },
+  pricingType: { type: String, enum: ['fixed', 'inquiry'], default: 'inquiry' },
+  availability: { type: Boolean, default: true },
+  relatedDestinations: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Destination' }],
+  relatedPackages: [{ type: mongoose.Schema.Types.ObjectId, ref: 'TourPackage' }],
+  status: {
+    type: String,
+    enum: ['draft', 'pending_review', 'approved', 'published', 'rejected', 'archived', 'scheduled'],
+    default: 'draft',
+    index: true,
+  },
+  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  publishedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  publishedAt: { type: Date, default: null },
+  deletedAt: { type: Date, default: null },
+}, { timestamps: true });
+
+const Destination = mongoose.model('Destination', DestinationSchema);
+const TourPackage = mongoose.model('TourPackage', TourPackageSchema);
+const Service = mongoose.model('Service', ServiceSchema);
+
+module.exports = { Destination, TourPackage, Service };

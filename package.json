@@ -1,0 +1,42 @@
+{
+  "name": "silk-route-trails",
+  "version": "1.0.0",
+  "description": "Silk Route Trails Pakistan - Next.js + Express + MongoDB Tourism Platform",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/start-all.js",
+    "dev": "node server/start-all.js",
+    "server": "node server/server.js",
+    "client": "npm --prefix client run dev",
+    "client:build": "npm --prefix client run build",
+    "test": "node server/tests/api.test.js"
+  },
+  "keywords": [
+    "tourism",
+    "nextjs",
+    "tailwind",
+    "pwa",
+    "stripe",
+    "jazzcash",
+    "easypaisa",
+    "meilisearch",
+    "twilio",
+    "mongodb"
+  ],
+  "author": "Silk Route Trails Pakistan",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.1",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.1"
+  }
+}

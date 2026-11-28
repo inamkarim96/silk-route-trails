@@ -1,0 +1,21 @@
+# Local secrets
+.env
+.env.*
+!.env.example
+client/.env
+client/.env.*
+!client/.env.example
+
+# Dependencies and generated build output
+node_modules/
+client/node_modules/
+client/.next/
+client/out/
+coverage/
+
+# User uploads and local files
+uploads/*
+!uploads/.gitkeep
+*.log
+.DS_Store
+Thumbs.db
