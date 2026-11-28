@@ -5,6 +5,8 @@ const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
 const { sanitizeInput, errorHandler } = require('./middleware/security');
+const { connectDB } = require('./config/db');
+const { seedDatabase } = require('./utils/seed');
 
 const authRoutes = require('./routes/authRoutes');
 const publicCmsRoutes = require('./routes/publicCmsRoutes');
@@ -41,6 +43,19 @@ function createApp() {
   app.use(express.urlencoded({ extended: true, limit: '2mb' }));
   app.use(sanitizeInput);
 
+  // Vercel runs Express in serverless functions, so connect and seed once per
+  // warm instance before handling API routes. Local startup does this in server.js.
+  if (process.env.VERCEL) {
+    let databaseReady;
+    app.use((req, res, next) => {
+      if (!databaseReady) databaseReady = connectDB().then(seedDatabase);
+      databaseReady.then(() => next()).catch((err) => {
+        databaseReady = null;
+        next(err);
+      });
+    });
+  }
+
   const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 500,
@@ -61,8 +76,10 @@ function createApp() {
   app.use('/api', searchRoutes);
 
   // Serve uploaded media
-  const rootDir = path.join(__dirname, '..');
-  app.use('/uploads', express.static(path.join(rootDir, 'uploads')));
+  if (!process.env.VERCEL) {
+    const rootDir = path.join(__dirname, '..');
+    app.use('/uploads', express.static(path.join(rootDir, 'uploads')));
+  }
 
   app.use('/api', (req, res) => {
     res.status(404).json({ success: false, message: 'API endpoint not found.' });
@@ -72,4 +89,7 @@ function createApp() {
   return app;
 }
 
-module.exports = { createApp };
+const app = createApp();
+app.createApp = createApp;
+
+module.exports = app;

@@ -60,25 +60,27 @@ async function seedDatabase() {
     console.warn('ADMIN_EMAIL is not set. Admin login is disabled until it is configured in .env.');
   }
 
-  // 2. Seed the demo customer account. No admin/staff accounts are seeded.
-  const existingCustomer = await User.findOne({ email: 'customer@example.com' });
-  if (!existingCustomer) {
-    const passwordHash = await bcrypt.hash('Customer@123456', 12);
-    const created = await User.create({
-      email: 'customer@example.com',
-      passwordHash,
-      fullName: 'Sarah Jenkins',
-      roleName: 'customer',
-      roleId: rolesMap.customer._id,
-      isActive: true,
-    });
-    await CustomerProfile.create({
-      userId: created._id,
-      fullName: created.fullName,
-      phone: '+44 7700 900123',
-      whatsapp: '+44 7700 900123',
-      country: 'United Kingdom',
-    });
+  // Demo credentials are for local development only.
+  if (process.env.NODE_ENV !== 'production') {
+    const existingCustomer = await User.findOne({ email: 'customer@example.com' });
+    if (!existingCustomer) {
+      const passwordHash = await bcrypt.hash('Customer@123456', 12);
+      const created = await User.create({
+        email: 'customer@example.com',
+        passwordHash,
+        fullName: 'Sarah Jenkins',
+        roleName: 'customer',
+        roleId: rolesMap.customer._id,
+        isActive: true,
+      });
+      await CustomerProfile.create({
+        userId: created._id,
+        fullName: created.fullName,
+        phone: '+44 7700 900123',
+        whatsapp: '+44 7700 900123',
+        country: 'United Kingdom',
+      });
+    }
   }
 
   // 3. Seed Company Settings

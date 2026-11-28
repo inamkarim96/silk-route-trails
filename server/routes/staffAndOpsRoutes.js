@@ -313,7 +313,7 @@ router.delete('/faqs/:id', authenticate, requireRole('super_admin', 'admin'), as
 // MEDIA UPLOAD & MANAGEMENT (/api/media)
 // ================================================================
 const uploadDir = path.join(__dirname, '..', '..', 'uploads');
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+if (!process.env.VERCEL && !fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 
 const ALLOWED_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const upload = multer({

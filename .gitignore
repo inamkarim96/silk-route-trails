@@ -12,6 +12,9 @@ client/node_modules/
 client/.next/
 client/out/
 coverage/
+.vercel/
+client/.vercel/
+server/.vercel/
 
 # User uploads and local files
 uploads/*
