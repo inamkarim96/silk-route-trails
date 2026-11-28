@@ -1,0 +1,146 @@
+export interface Destination {
+  _id: string;
+  name: string;
+  slug: string;
+  shortDescription: string;
+  detailedDescription?: string;
+  featuredImage?: string;
+  featuredImageCaption?: string;
+  gallery?: string[];
+  galleryCaptions?: string[];
+  region: string;
+  bestSeason?: string;
+  activities?: string[];
+  difficulty?: string;
+  altitude?: string;
+  isFeatured?: boolean;
+  status: string;
+  seoTitle?: string;
+  seoDescription?: string;
+}
+
+export interface TourPackage {
+  _id: string;
+  title: string;
+  slug: string;
+  destinationId?: string;
+  destinationName?: string;
+  shortDescription: string;
+  fullDescription?: string;
+  duration: string;
+  durationDays: number;
+  startingPrice: number;
+  discountedPrice?: number;
+  currency: string;
+  category: string;
+  difficulty: string;
+  mainImage?: string;
+  mainImageCaption?: string;
+  additionalImages?: string[];
+  additionalImageCaptions?: string[];
+  includedServices?: string[];
+  excludedServices?: string[];
+  itineraryDays?: Array<{
+    dayNumber: number;
+    title: string;
+    description: string;
+    meals?: string;
+    accommodation?: string;
+  }>;
+  departureDates?: Array<{
+    startDate: string;
+    endDate?: string;
+    totalSpots: number;
+    bookedSpots: number;
+    priceOverride?: number;
+    status: string;
+  }>;
+  maxParticipants?: number;
+  isFeatured?: boolean;
+  isPopular?: boolean;
+  status: string;
+}
+
+export interface Service {
+  _id: string;
+  name: string;
+  slug: string;
+  category: string;
+  description: string;
+  image?: string;
+  imageCaption?: string;
+  price?: number;
+  currency: string;
+  pricingType: "fixed" | "inquiry";
+  availability: boolean;
+  status: string;
+}
+
+export interface Review {
+  _id: string;
+  customerName: string;
+  customerCountry?: string;
+  customerPhoto?: string;
+  tourName?: string;
+  rating: number;
+  comment: string;
+  platform: string;
+  status: string;
+  isVerifiedTestimonial: boolean;
+  createdAt: string;
+}
+
+export interface BlogPost {
+  _id: string;
+  title: string;
+  slug: string;
+  excerpt?: string;
+  content: string;
+  featuredImage?: string;
+  featuredImageCaption?: string;
+  categoryName?: string;
+  authorName?: string;
+  status: string;
+  publishedAt?: string;
+  createdAt: string;
+}
+
+export interface CompanySettings {
+  companyName: string;
+  tagline: string;
+  logoUrl?: string;
+  phone: string;
+  whatsapp: string;
+  email: string;
+  officeAddress: string;
+  googleMapsEmbedUrl?: string;
+  socialLinks?: {
+    facebook?: string;
+    instagram?: string;
+    youtube?: string;
+    tripadvisor?: string;
+  };
+  footerDescription?: string;
+  footerCopyright?: string;
+  branding?: {
+    faviconUrl?: string;
+    primaryColor?: string;
+    secondaryColor?: string;
+  };
+  features?: {
+    enableRegistration?: boolean;
+    enableReviews?: boolean;
+    maintenanceMode?: boolean;
+    announcementEnabled?: boolean;
+    announcementBanner?: string;
+  };
+}
+
+export interface SearchResults {
+  results: Array<{
+    indexUid: string;
+    hits: any[];
+    estimatedTotalHits: number;
+  }>;
+  fallback?: boolean;
+}
