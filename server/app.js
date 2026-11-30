@@ -21,6 +21,27 @@ function createApp() {
   const app = express();
   const mongoose = require('mongoose');
   let lastDbError = '';
+  let lastDbHint = '';
+
+  function describeDbError(err) {
+    const message = String((err && err.message) || '');
+    if (/MONGODB_URI is not configured|MONGODB_URI_MISSING/i.test(message)) {
+      return 'MONGODB_URI is missing. Add the MongoDB Atlas connection string in Vercel Project Settings.';
+    }
+    if (/127\.0\.0\.1|localhost/i.test(message)) {
+      return 'MONGODB_URI points to localhost. Use the MongoDB Atlas mongodb+srv:// connection string instead.';
+    }
+    if (/bad auth|authentication failed|auth failed/i.test(message)) {
+      return 'MongoDB username or password is incorrect. Verify the database user in Atlas.';
+    }
+    if (/whitelist|ETIMEDOUT|ECONNREFUSED|Could not connect to any servers|Server selection timed out/i.test(message)) {
+      return 'MongoDB Atlas is unreachable. Resume the cluster and allow 0.0.0.0/0 under Network Access.';
+    }
+    if (/ENOTFOUND|querySrv|DNS/i.test(message)) {
+      return 'The Atlas cluster hostname could not be resolved. Check the hostname in MONGODB_URI.';
+    }
+    return 'Check MONGODB_URI and confirm the MongoDB Atlas cluster is running.';
+  }
 
   app.use(helmet({
     contentSecurityPolicy: false,
@@ -59,6 +80,7 @@ function createApp() {
         await connectDB();
       } catch (err) {
         lastDbError = err.code || err.name || 'DATABASE_CONNECTION_FAILED';
+        lastDbHint = describeDbError(err);
       }
     }
     res.json({
@@ -66,6 +88,7 @@ function createApp() {
       status: 'ok',
       database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
       databaseError: mongoose.connection.readyState === 1 ? undefined : lastDbError || undefined,
+      databaseHint: mongoose.connection.readyState === 1 ? undefined : lastDbHint || undefined,
       timestamp: new Date().toISOString(),
     });
   });
@@ -93,6 +116,7 @@ function createApp() {
         })
         .catch((err) => {
           lastDbError = err.code || err.name || 'DATABASE_CONNECTION_FAILED';
+          lastDbHint = describeDbError(err);
           databaseReady = null;
           console.error('Database unavailable:', lastDbError, err.message);
           if (res.headersSent) return next(err);
