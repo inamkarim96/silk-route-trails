@@ -1,7 +1,8 @@
+import { API_BASE } from "@/lib/serverApi";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Travel Blog" };
-const API = process.env.INTERNAL_API_URL || "http://localhost:5000/api";
+const API = API_BASE;
 
 async function getPosts() {
   try {

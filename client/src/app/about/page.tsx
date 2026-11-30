@@ -1,7 +1,8 @@
+import { API_BASE } from "@/lib/serverApi";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "About Us" };
-const API = process.env.INTERNAL_API_URL || "http://localhost:5000/api";
+const API = API_BASE;
 
 async function getAbout() {
   try {
@@ -54,6 +55,21 @@ export default async function AboutPage() {
                 <div className="bg-emerald-50 rounded-xl p-6 border border-emerald-100">
                   <h3 className="font-bold text-emerald-900 mb-2">🌿 Sustainability & Community Commitments</h3>
                   <p className="text-emerald-800 text-sm leading-relaxed whitespace-pre-line">{about.sustainabilityCommitments}</p>
+                </div>
+              )}
+              {about.images && about.images.length > 0 && (
+                <div>
+                  <h3 className="font-serif text-xl font-bold text-[#1a3a5c] mb-4">Our Journey in Pictures</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {about.images.map((src: string, i: number) => (
+                      <figure key={i} className="rounded-2xl overflow-hidden border border-gray-100 bg-white shadow-sm">
+                        <img src={src} alt={about.imageCaptions?.[i] || `${about.companyName} photo ${i + 1}`} className="w-full h-56 object-cover" loading="lazy" />
+                        {about.imageCaptions?.[i] && (
+                          <figcaption className="px-4 py-2.5 text-xs text-gray-500 italic">{about.imageCaptions[i]}</figcaption>
+                        )}
+                      </figure>
+                    ))}
+                  </div>
                 </div>
               )}
               {about.registrationInfo && (

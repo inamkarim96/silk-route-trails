@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
-const apiOrigin = (process.env.API_PROXY_URL || "http://localhost:5000").replace(/\/+$/, "");
+const defaultApiOrigin = process.env.VERCEL
+  ? "https://silk-route-trails.vercel.app"
+  : "http://localhost:5000";
+const apiOrigin = (process.env.API_PROXY_URL || defaultApiOrigin).replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
   images: {

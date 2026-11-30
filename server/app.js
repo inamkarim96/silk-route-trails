@@ -19,6 +19,7 @@ const searchRoutes = require('./routes/searchRoutes');
 
 function createApp() {
   const app = express();
+  const mongoose = require('mongoose');
 
   app.use(helmet({
     contentSecurityPolicy: false,
@@ -43,6 +44,33 @@ function createApp() {
   app.use(express.urlencoded({ extended: true, limit: '2mb' }));
   app.use(sanitizeInput);
 
+  const apiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 500,
+  });
+  app.use('/api', apiLimiter);
+
+  // Liveness check works even when the database is unavailable, so deployments
+  // can be diagnosed without reading function logs.
+  app.get('/api/health', (req, res) => {
+    res.json({
+      success: true,
+      status: 'ok',
+      database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  if (process.env.VERCEL) {
+    app.get('/', (req, res) => {
+      res.json({
+        success: true,
+        message: 'Silk Route Trails API is running. The website is served by the client deployment.',
+        health: '/api/health',
+      });
+    });
+  }
+
   // Vercel runs Express in serverless functions, so connect and seed once per
   // warm instance before handling API routes. Local startup does this in server.js.
   if (process.env.VERCEL) {
@@ -55,16 +83,6 @@ function createApp() {
       });
     });
   }
-
-  const apiLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 500,
-  });
-  app.use('/api', apiLimiter);
-
-  app.get('/api/health', (req, res) => {
-    res.json({ success: true, status: 'ok', timestamp: new Date().toISOString() });
-  });
 
   app.use('/api/auth', authRoutes);
   app.use('/api', publicCmsRoutes);

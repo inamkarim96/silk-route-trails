@@ -1,9 +1,10 @@
+import { API_BASE } from "@/lib/serverApi";
 import DestinationCard from "@/components/DestinationCard";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Destinations" };
 
-const API = process.env.INTERNAL_API_URL || "http://localhost:5000/api";
+const API = API_BASE;
 
 async function getDestinations() {
   try {

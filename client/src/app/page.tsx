@@ -1,9 +1,10 @@
+import { API_BASE } from "@/lib/serverApi";
 import Link from "next/link";
 import TourCard from "@/components/TourCard";
 import DestinationCard from "@/components/DestinationCard";
 import SearchBar from "@/components/SearchBar";
 
-const API = process.env.INTERNAL_API_URL || "http://localhost:5000/api";
+const API = API_BASE;
 
 async function getBootstrap() {
   try {
@@ -87,6 +88,9 @@ export default async function HomePage() {
 
           {/* Search Bar Widget */}
           <SearchBar />
+          {hero?.imageCaption && (
+            <p className="mt-6 text-[11px] text-white/60 italic">{hero.imageCaption}</p>
+          )}
         </div>
       </section>
 

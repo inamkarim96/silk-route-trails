@@ -1,7 +1,8 @@
+import { API_BASE } from "@/lib/serverApi";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Gallery" };
-const API = process.env.INTERNAL_API_URL || "http://localhost:5000/api";
+const API = API_BASE;
 
 async function getGallery() {
   try {
@@ -28,15 +29,24 @@ export default async function GalleryPage() {
           {items.length > 0 ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
               {items.map((g: any) => (
-                <div key={g._id} className="relative group rounded-xl overflow-hidden aspect-square bg-gray-100">
-                  <img src={g.url} alt={g.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/50 transition-colors flex items-end p-4">
-                    <div className="text-white opacity-0 group-hover:opacity-100 transition-opacity">
-                      <div className="font-bold text-sm">{g.title}</div>
-                      <div className="text-xs text-[#c9a84c]">{g.category}</div>
+                <figure key={g._id} className="rounded-xl overflow-hidden bg-white border border-gray-100 shadow-sm">
+                  <div className="relative group aspect-square bg-gray-100">
+                    {g.mediaType === "video" ? (
+                      <div className="w-full h-full flex items-center justify-center bg-slate-900 text-white text-4xl">▶</div>
+                    ) : (
+                      <img src={g.url} alt={g.caption || g.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
+                    )}
+                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/50 transition-colors flex items-end p-4">
+                      <div className="text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="font-bold text-sm">{g.title}</div>
+                        <div className="text-xs text-[#c9a84c]">{g.category}</div>
+                      </div>
                     </div>
                   </div>
-                </div>
+                  {g.caption && (
+                    <figcaption className="px-3 py-2 text-[11px] text-gray-500 italic">{g.caption}</figcaption>
+                  )}
+                </figure>
               ))}
             </div>
           ) : (

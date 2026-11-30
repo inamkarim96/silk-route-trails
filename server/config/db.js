@@ -1,7 +1,12 @@
 const mongoose = require('mongoose');
 
 async function connectDB(uri) {
-  const mongoUri = uri || process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/silk_route_trails';
+  const mongoUri = uri || process.env.MONGODB_URI || (process.env.VERCEL ? '' : 'mongodb://127.0.0.1:27017/silk_route_trails');
+  if (!mongoUri) {
+    throw new Error(
+      'MONGODB_URI is not configured. Add a MongoDB Atlas connection string in Vercel Project Settings → Environment Variables.'
+    );
+  }
   mongoose.set('strictQuery', true);
   await mongoose.connect(mongoUri, {
     serverSelectionTimeoutMS: 5000,

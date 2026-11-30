@@ -5,10 +5,11 @@ import BottomNav from "@/components/BottomNav";
 import Footer from "@/components/Footer";
 import WhatsAppFloat from "@/components/WhatsAppFloat";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
+import { API_BASE } from "@/lib/serverApi";
 
 async function getSettings() {
   try {
-    const res = await fetch(`${process.env.INTERNAL_API_URL || "http://localhost:5000/api"}/public/settings`, {
+    const res = await fetch(`${API_BASE}/public/settings`, {
       next: { revalidate: 60 },
     });
     if (!res.ok) return null;

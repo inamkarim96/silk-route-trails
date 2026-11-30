@@ -1,8 +1,9 @@
+import { API_BASE } from "@/lib/serverApi";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = { title: "Travel Services" };
-const API = process.env.INTERNAL_API_URL || "http://localhost:5000/api";
+const API = API_BASE;
 
 async function getServices() {
   try {
@@ -42,7 +43,7 @@ export default async function ServicesPage() {
                   <h3 className="font-serif font-bold text-xl text-[#1a3a5c] mt-1 mb-2">{s.name}</h3>
                   <p className="text-sm text-gray-600 mb-4">{s.description}</p>
                 </div>
-                <div className="pt-4 border-t border-gray-50 flex items-center justify-between">
+                <div className="m-6 mt-0 pt-4 border-t border-gray-50 flex items-center justify-between">
                   <span className="font-semibold text-[#1a3a5c] text-sm">
                     {s.pricingType === "fixed" && s.price ? `From ${s.currency} ${s.price}` : "Custom Quote"}
                   </span>

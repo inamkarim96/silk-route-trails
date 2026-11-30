@@ -1,8 +1,9 @@
+import { API_BASE } from "@/lib/serverApi";
 import Link from "next/link";
 import TourCard from "@/components/TourCard";
 import type { Metadata } from "next";
 
-const API = process.env.INTERNAL_API_URL || "http://localhost:5000/api";
+const API = API_BASE;
 
 async function getDestination(slug: string) {
   try {
