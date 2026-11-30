@@ -620,7 +620,7 @@ export default function AdminDashboard() {
   };
 
   const toggleUser = async (u: any) => {
-    await apiFetch(`/users/${u._id}`, { method: "PATCH", body: JSON.stringify({ isActive: !u.isActive }) });
+    await apiFetch(`/users/${u._id}`, { method: "PUT", body: JSON.stringify({ isActive: !u.isActive }) });
     loadUsers();
   };
 
@@ -835,7 +835,7 @@ export default function AdminDashboard() {
                       </td>
                       <td className="py-3 px-4">
                         <select value={r.status} onChange={(e) => updateRequestStatus(r._id, e.target.value)} className="bg-blue-50 text-blue-700 text-xs px-2.5 py-1 rounded-full font-semibold border border-blue-100">
-                          {["Pending", "Reviewed", "Quoted", "Confirmed", "In Progress", "Completed", "Cancelled"].map((s) => (
+                          {["Draft", "Pending", "Under Review", "Quotation Prepared", "Awaiting Customer Approval", "Confirmed", "Assigned", "In Progress", "Completed", "Rejected", "Cancelled"].map((s) => (
                             <option key={s} value={s}>
                               {s}
                             </option>

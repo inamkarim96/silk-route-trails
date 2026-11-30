@@ -20,6 +20,7 @@ const searchRoutes = require('./routes/searchRoutes');
 function createApp() {
   const app = express();
   const mongoose = require('mongoose');
+  let lastDbError = '';
 
   app.use(helmet({
     contentSecurityPolicy: false,
@@ -52,11 +53,19 @@ function createApp() {
 
   // Liveness check works even when the database is unavailable, so deployments
   // can be diagnosed without reading function logs.
-  app.get('/api/health', (req, res) => {
+  app.get('/api/health', async (req, res) => {
+    if (process.env.VERCEL && mongoose.connection.readyState !== 1) {
+      try {
+        await connectDB();
+      } catch (err) {
+        lastDbError = err.code || err.name || 'DATABASE_CONNECTION_FAILED';
+      }
+    }
     res.json({
       success: true,
       status: 'ok',
       database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+      databaseError: mongoose.connection.readyState === 1 ? undefined : lastDbError || undefined,
       timestamp: new Date().toISOString(),
     });
   });
@@ -77,10 +86,16 @@ function createApp() {
     let databaseReady;
     app.use((req, res, next) => {
       if (!databaseReady) databaseReady = connectDB().then(seedDatabase);
-      databaseReady.then(() => next()).catch((err) => {
-        databaseReady = null;
-        next(err);
-      });
+      databaseReady
+        .then(() => {
+          lastDbError = '';
+          next();
+        })
+        .catch((err) => {
+          lastDbError = err.code || err.name || 'DATABASE_CONNECTION_FAILED';
+          databaseReady = null;
+          next(err);
+        });
     });
   }
 

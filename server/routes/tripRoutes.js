@@ -241,7 +241,7 @@ router.get('/custom-trip-requests/:id', authenticate, async (req, res, next) => 
   }
 });
 
-// PATCH /api/custom-trip-requests/:id/status — Admin/Manager updates status
+// PATCH /api/custom-trip-requests/:id/status — Admin updates status
 router.patch('/custom-trip-requests/:id/status', authenticate, requireRole('super_admin', 'admin'), async (req, res, next) => {
   try {
     const { status, note } = req.body;
