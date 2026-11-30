@@ -94,7 +94,13 @@ function createApp() {
         .catch((err) => {
           lastDbError = err.code || err.name || 'DATABASE_CONNECTION_FAILED';
           databaseReady = null;
-          next(err);
+          console.error('Database unavailable:', lastDbError, err.message);
+          if (res.headersSent) return next(err);
+          res.status(503).json({
+            success: false,
+            message: 'The API cannot reach its database right now. Please try again shortly.',
+            code: lastDbError,
+          });
         });
     });
   }

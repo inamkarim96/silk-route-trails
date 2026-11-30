@@ -1,5 +1,5 @@
 // Silk Route Trails PWA Service Worker
-const CACHE_NAME = 'srt-cache-v1';
+const CACHE_NAME = 'srt-cache-v2';
 const PRECACHE_URLS = ['/', '/tours', '/destinations', '/offline'];
 
 self.addEventListener('install', (event) => {

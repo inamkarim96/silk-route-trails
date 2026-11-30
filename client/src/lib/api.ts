@@ -1,6 +1,10 @@
+// In the browser always call the same-origin `/api` path. The rewrite in
+// next.config.ts proxies it to the API deployment (API_PROXY_URL), so a stale
+// absolute URL (for example a saved localhost value) can never break auth.
 const API_BASE = typeof window === 'undefined'
-  ? (process.env.INTERNAL_API_URL || "http://localhost:5000/api")
-  : (process.env.NEXT_PUBLIC_API_URL || "/api");
+  ? (process.env.INTERNAL_API_URL ||
+      (process.env.VERCEL ? "https://silk-route-trails.vercel.app/api" : "http://localhost:5000/api"))
+  : "/api";
 
 interface FetchOptions extends RequestInit {
   skipAuth?: boolean;
