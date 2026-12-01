@@ -7,6 +7,12 @@ export default function Footer({ settings }: { settings?: CompanySettings }) {
   const s = settings;
   const instagramUrl = s?.socialLinks?.instagram || "https://www.instagram.com/silk_route_trails_pakistan?fqnt=MTZpMmYyNGdqOXhn";
   const facebookUrl = s?.socialLinks?.facebook || "https://www.facebook.com/share/1DDE78zP9u/";
+  const whatsappDigits = String(s?.whatsapp || "").replace(/[^0-9]/g, "");
+  const whatsappLabel = s?.whatsapp
+    ? String(s.whatsapp).trim().startsWith("+")
+      ? String(s.whatsapp).trim()
+      : `+${whatsappDigits}`
+    : "";
 
   return (
     <footer className="bg-[#0b1e36] text-white pt-16 pb-20 md:pb-12 border-t border-white/10">
@@ -128,6 +134,19 @@ export default function Footer({ settings }: { settings?: CompanySettings }) {
             </h4>
             <div className="space-y-3 text-white/75 text-sm">
               {s?.phone && <div className="flex items-start gap-2"><span>📞</span><span>{s.phone}</span></div>}
+              {s?.whatsapp && whatsappDigits && (
+                <div className="flex items-start gap-2">
+                  <span>💬</span>
+                  <a
+                    href={`https://wa.me/${whatsappDigits}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:underline"
+                  >
+                    WhatsApp: {whatsappLabel}
+                  </a>
+                </div>
+              )}
               {s?.email && <div className="flex items-start gap-2"><span>📧</span><a href={`mailto:${s.email}`} className="hover:underline">{s.email}</a></div>}
               {s?.officeAddress && (
                 <div className="flex items-start gap-2">
@@ -142,9 +161,11 @@ export default function Footer({ settings }: { settings?: CompanySettings }) {
                   </a>
                 </div>
               )}
-              <div className="pt-2 text-xs text-white/50">
-                Government of Pakistan License #DTS-1482
-              </div>
+              {(s?.licenseAuthority || s?.licenseNumber) && (
+                <div className="pt-2 text-xs text-white/50">
+                  {s?.licenseAuthority || "Government of Pakistan"} License #{s?.licenseNumber || "DTS-1482"}
+                </div>
+              )}
             </div>
           </div>
         </div>
