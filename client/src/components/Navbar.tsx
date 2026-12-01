@@ -225,8 +225,8 @@ export default function Navbar({ settings }: { settings?: any }) {
               </nav>
             </div>
 
-            <div className="pt-6 border-t border-white/10 space-y-3">
-              {user && (
+            {user && (
+              <div className="pt-6 border-t border-white/10">
                 <button
                   onClick={() => {
                     clearAuth();
@@ -236,8 +236,8 @@ export default function Navbar({ settings }: { settings?: any }) {
                 >
                   Sign Out
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
       )}
