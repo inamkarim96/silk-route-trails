@@ -1715,6 +1715,29 @@ export default function AdminDashboard() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
+                  <label className={label}>License Authority</label>
+                  <input
+                    value={settings.licenseAuthority ?? "Government of Pakistan"}
+                    onChange={(e) => setSettings({ ...settings, licenseAuthority: e.target.value })}
+                    className={input}
+                    placeholder="Government of Pakistan"
+                  />
+                </div>
+                <div>
+                  <label className={label}>License Number</label>
+                  <input
+                    value={settings.licenseNumber ?? "DTS-1482"}
+                    onChange={(e) => setSettings({ ...settings, licenseNumber: e.target.value })}
+                    className={input}
+                    placeholder="DTS-1482"
+                  />
+                </div>
+              </div>
+              <p className="-mt-1 text-[11px] text-gray-500">
+                Shown in the site footer and the homepage license badge.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
                   <label className={label}>Instagram URL</label>
                   <input type="url" value={settings.socialLinks?.instagram || ""} onChange={(e) => setSettings({ ...settings, socialLinks: { ...settings.socialLinks, instagram: e.target.value } })} className={input} placeholder="Instagram profile link" />
                 </div>

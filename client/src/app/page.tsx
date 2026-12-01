@@ -112,7 +112,7 @@ export default async function HomePage() {
             </div>
             <div className="px-2">
               <div className="text-xl sm:text-2xl font-bold font-serif text-[#d4a017]">Govt. Licensed</div>
-              <div className="text-[11px] uppercase tracking-wider text-white/60 mt-0.5">License #DTS-1482</div>
+              <div className="text-[11px] uppercase tracking-wider text-white/60 mt-0.5">License #{settings?.licenseNumber || "DTS-1482"}</div>
             </div>
           </div>
         </div>

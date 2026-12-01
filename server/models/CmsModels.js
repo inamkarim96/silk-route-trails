@@ -68,6 +68,8 @@ const CompanySettingsSchema = new mongoose.Schema({
   companyName: { type: String, default: 'Silk Route Trails Pakistan' },
   tagline: { type: String, default: 'Discover Pakistan. Experience Beyond Borders.' },
   logoUrl: { type: String, default: '' },
+  licenseAuthority: { type: String, default: 'Government of Pakistan' },
+  licenseNumber: { type: String, default: 'DTS-1482' },
   phone: { type: String, default: '+92 300 123 4567' },
   whatsapp: { type: String, default: '923001234567' },
   email: { type: String, default: 'info@silkroutetrails.pk' },

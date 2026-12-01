@@ -94,6 +94,8 @@ async function seedDatabase() {
       whatsapp: '923001234567',
       email: 'info@silkroutetrails.pk',
       officeAddress: 'Suite 14, Executive Tower, Blue Area, Islamabad, Pakistan 44000',
+      licenseAuthority: 'Government of Pakistan',
+      licenseNumber: 'DTS-1482',
       googleMapsEmbedUrl: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3318.8!2d73.0551!3d33.7104!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMzPCsDQyJzM3LjQiTiA3M8KwMDMnMTguNCJF!5e0!3m2!1sen!2spk!4v1700000000000',
       workingHours: [
         { day: 'Monday – Friday', hours: '9:00 AM – 7:00 PM PKT', isClosed: false },

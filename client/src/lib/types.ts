@@ -109,6 +109,8 @@ export interface CompanySettings {
   companyName: string;
   tagline: string;
   logoUrl?: string;
+  licenseAuthority?: string;
+  licenseNumber?: string;
   phone: string;
   whatsapp: string;
   email: string;

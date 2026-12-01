@@ -128,7 +128,7 @@ export default function Footer({ settings }: { settings?: CompanySettings }) {
             <div className="space-y-3 text-white/75 text-sm">
               {s?.phone && <div className="flex items-start gap-2"><span>📞</span><span>{s.phone}</span></div>}
               {s?.email && <div className="flex items-start gap-2"><span>📧</span><a href={`mailto:${s.email}`} className="hover:underline">{s.email}</a></div>}
-              {s?.officeAddress && <div className="flex items-start gap-2"><span>📍</span><span>{s.officeAddress}</span></div>}
+              {s?.officeAddress && <div className="flex items-start gap-2"><span>{s.officeAddress}</span></div>}
               <div className="pt-2 text-xs text-white/50">
                 Government of Pakistan License #DTS-1482
               </div>
