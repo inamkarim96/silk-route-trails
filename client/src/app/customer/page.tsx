@@ -169,7 +169,7 @@ export default function CustomerDashboard() {
                         <span className="bg-blue-50 text-blue-700 text-xs px-2.5 py-0.5 rounded-full font-semibold">{r.status}</span>
                       </div>
                       <div className="text-sm text-gray-600">
-                        📍 {(r.destinationNames || []).join(", ") || "Northern Pakistan"} · 📅 {formatDate(r.startDate)} ({r.days} days, {r.travelers} pax)
+                        {r.destinationNames?.length ? `📍 ${r.destinationNames.join(", ")} · ` : ""}📅 {formatDate(r.startDate)} ({r.days} days, {r.travelers} pax)
                       </div>
                     </div>
                   </div>

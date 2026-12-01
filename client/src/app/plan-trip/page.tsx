@@ -88,9 +88,7 @@ export default function PlanTripPage() {
     <>
       <section className="bg-gradient-to-r from-[#1a3a5c] to-[#2a7a8c] py-20 text-white text-center">
         <div className="container-main">
-          <span className="section-label !text-[#d4bc6a]">Tailor-Made Pakistan Journey</span>
           <h1 className="font-serif text-4xl sm:text-5xl font-bold mt-2">Plan Your Custom Trip</h1>
-          <p className="text-white/80 mt-3 max-w-xl mx-auto">Tell us where you want to go and our local mountain experts will craft your personalized itinerary.</p>
         </div>
       </section>
 

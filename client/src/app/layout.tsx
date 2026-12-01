@@ -41,15 +41,15 @@ export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
   return {
     title: {
-      default: `${settings?.companyName || "Silk Route Trails Pakistan"} — ${settings?.tagline || "Discover Pakistan"}`,
-      template: `%s | ${settings?.companyName || "Silk Route Trails Pakistan"}`,
+      default: `${settings?.companyName || "Welcome"}${settings?.tagline ? ` — ${settings.tagline}` : ""}`,
+      template: `%s${settings?.companyName ? ` | ${settings.companyName}` : ""}`,
     },
-    description: settings?.tagline || "Discover Pakistan. Experience Beyond Borders. Plan tours, book trips, and explore destinations.",
+    description: settings?.tagline || settings?.footerDescription || "",
     manifest: "/manifest.json",
     appleWebApp: {
       capable: true,
       statusBarStyle: "black-translucent",
-      title: settings?.companyName || "SRT Pakistan",
+      title: settings?.companyName || "Welcome",
     },
   };
 }

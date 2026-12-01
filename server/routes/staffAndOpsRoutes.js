@@ -9,7 +9,7 @@ const { ContactInquiry, Notification } = require('../models/OperationsModels');
 const { authenticate, optionalAuth, requireRole } = require('../middleware/auth');
 const { toSlug, isValidObjectId } = require('../middleware/security');
 const { notifyAdmins } = require('../services/notificationService');
-const { isCloudinaryConfigured, uploadToCloudinary, deleteFromCloudinary } = require('../services/cloudinaryService');
+const { isCloudinaryConfigured, isCloudinaryUrl, uploadToCloudinary, uploadRemoteToCloudinary, deleteFromCloudinary } = require('../services/cloudinaryService');
 
 const router = express.Router();
 
@@ -333,7 +333,10 @@ router.get('/media', authenticate, requireRole('super_admin', 'admin'), async (r
     const items = await Media.find({}).select('-imageData').sort({ createdAt: -1 }).lean();
     res.json({
       success: true,
-      data: items,
+      data: items.map((item) => ({
+        ...item,
+        storageProvider: item.storageProvider || (isCloudinaryUrl(item.url) ? 'cloudinary' : 'mongodb'),
+      })),
       storageProvider: isCloudinaryConfigured() ? 'cloudinary' : 'mongodb',
     });
   } catch (err) {
@@ -429,7 +432,239 @@ router.post('/media/upload', authenticate, requireRole('super_admin', 'admin'), 
     await item.save();
     const responseItem = item.toObject();
     delete responseItem.imageData;
-    res.status(201).json({ success: true, data: responseItem, duplicateFound: Boolean(duplicate), existingDuplicateUrl: duplicate?.url || null });
+    res.status(201).json({
+      success: true,
+      data: responseItem,
+      storageProvider: cloudResult ? 'cloudinary' : 'mongodb',
+      cloudinaryWarning: cloudResult ? null : 'Cloudinary is not configured. The image was stored in MongoDB.',
+      duplicateFound: Boolean(duplicate),
+      existingDuplicateUrl: duplicate?.url || null,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ================================================================
+// Migrate legacy MongoDB / external images to Cloudinary
+// ================================================================
+function replaceMappedUrl(value, urlMap) {
+  return typeof value === 'string' && urlMap.has(value) ? urlMap.get(value) : value;
+}
+
+function replaceMappedUrls(values, urlMap) {
+  return Array.isArray(values) ? values.map((value) => replaceMappedUrl(value, urlMap)) : values;
+}
+
+async function collectReferencedImageUrls() {
+  const [dests, pkgs, services, posts, sections, galleryItems, aboutPages, settingsList] = await Promise.all([
+    Destination.find({ deletedAt: null }).select('featuredImage gallery').lean(),
+    TourPackage.find({ deletedAt: null }).select('mainImage additionalImages').lean(),
+    Service.find({ deletedAt: null }).select('image').lean(),
+    BlogPost.find({ deletedAt: null }).select('featuredImage').lean(),
+    HomepageSection.find({}).select('imageUrl items').lean(),
+    GalleryItem.find({}).select('url thumbnailUrl').lean(),
+    AboutContent.find({}).select('images teamMembers').lean(),
+    CompanySettings.find({}).select('logoUrl branding').lean(),
+  ]);
+
+  const urls = new Set();
+  const add = (value) => { if (typeof value === 'string' && value.trim()) urls.add(value.trim()); };
+  dests.forEach((d) => { add(d.featuredImage); (d.gallery || []).forEach(add); });
+  pkgs.forEach((p) => { add(p.mainImage); (p.additionalImages || []).forEach(add); });
+  services.forEach((s) => add(s.image));
+  posts.forEach((b) => add(b.featuredImage));
+  sections.forEach((s) => { add(s.imageUrl); (s.items || []).forEach((item) => add(item.imageUrl)); });
+  galleryItems.forEach((g) => { add(g.url); add(g.thumbnailUrl); });
+  aboutPages.forEach((a) => { (a.images || []).forEach(add); (a.teamMembers || []).forEach((m) => add(m.photoUrl)); });
+  settingsList.forEach((st) => { add(st.logoUrl); add(st.branding?.faviconUrl); add(st.branding?.defaultBannerUrl); });
+  return urls;
+}
+
+async function applyCloudinaryUrlMap(urlMap) {
+  if (!urlMap.size) return;
+
+  const dests = await Destination.find({ deletedAt: null });
+  for (const doc of dests) {
+    const featuredImage = replaceMappedUrl(doc.featuredImage, urlMap);
+    const gallery = replaceMappedUrls(doc.gallery, urlMap);
+    if (featuredImage !== doc.featuredImage || JSON.stringify(gallery) !== JSON.stringify(doc.gallery)) {
+      doc.featuredImage = featuredImage;
+      doc.gallery = gallery;
+      await doc.save();
+    }
+  }
+
+  const pkgs = await TourPackage.find({ deletedAt: null });
+  for (const doc of pkgs) {
+    const mainImage = replaceMappedUrl(doc.mainImage, urlMap);
+    const additionalImages = replaceMappedUrls(doc.additionalImages, urlMap);
+    if (mainImage !== doc.mainImage || JSON.stringify(additionalImages) !== JSON.stringify(doc.additionalImages)) {
+      doc.mainImage = mainImage;
+      doc.additionalImages = additionalImages;
+      await doc.save();
+    }
+  }
+
+  const services = await Service.find({ deletedAt: null });
+  for (const doc of services) {
+    const image = replaceMappedUrl(doc.image, urlMap);
+    if (image !== doc.image) { doc.image = image; await doc.save(); }
+  }
+
+  const posts = await BlogPost.find({ deletedAt: null });
+  for (const doc of posts) {
+    const featuredImage = replaceMappedUrl(doc.featuredImage, urlMap);
+    if (featuredImage !== doc.featuredImage) { doc.featuredImage = featuredImage; await doc.save(); }
+  }
+
+  const sections = await HomepageSection.find({});
+  for (const doc of sections) {
+    const imageUrl = replaceMappedUrl(doc.imageUrl, urlMap);
+    const items = (doc.items || []).map((item) => {
+      const base = item.toObject ? item.toObject() : item;
+      return { ...base, imageUrl: replaceMappedUrl(base.imageUrl, urlMap) };
+    });
+    if (imageUrl !== doc.imageUrl || items.some((item, i) => item.imageUrl !== doc.items?.[i]?.imageUrl)) {
+      doc.imageUrl = imageUrl;
+      doc.items = items;
+      await doc.save();
+    }
+  }
+
+  const galleryItems = await GalleryItem.find({});
+  for (const doc of galleryItems) {
+    const url = replaceMappedUrl(doc.url, urlMap);
+    const thumbnailUrl = replaceMappedUrl(doc.thumbnailUrl, urlMap);
+    if (url !== doc.url || thumbnailUrl !== doc.thumbnailUrl) {
+      doc.url = url;
+      doc.thumbnailUrl = thumbnailUrl;
+      await doc.save();
+    }
+  }
+
+  const aboutPages = await AboutContent.find({});
+  for (const doc of aboutPages) {
+    const images = replaceMappedUrls(doc.images, urlMap);
+    const teamMembers = (doc.teamMembers || []).map((member) => {
+      const base = member.toObject ? member.toObject() : member;
+      return { ...base, photoUrl: replaceMappedUrl(base.photoUrl, urlMap) };
+    });
+    if (JSON.stringify(images) !== JSON.stringify(doc.images) || teamMembers.some((m, i) => m.photoUrl !== doc.teamMembers?.[i]?.photoUrl)) {
+      doc.images = images;
+      doc.teamMembers = teamMembers;
+      await doc.save();
+    }
+  }
+
+  const settingsList = await CompanySettings.find({});
+  for (const doc of settingsList) {
+    const logoUrl = replaceMappedUrl(doc.logoUrl, urlMap);
+    const faviconUrl = replaceMappedUrl(doc.branding?.faviconUrl, urlMap);
+    const defaultBannerUrl = replaceMappedUrl(doc.branding?.defaultBannerUrl, urlMap);
+    if (logoUrl !== doc.logoUrl || faviconUrl !== doc.branding?.faviconUrl || defaultBannerUrl !== doc.branding?.defaultBannerUrl) {
+      doc.logoUrl = logoUrl;
+      doc.branding = { ...(doc.branding?.toObject?.() ?? doc.branding ?? {}), faviconUrl, defaultBannerUrl };
+      await doc.save();
+    }
+  }
+}
+
+router.post('/media/migrate-to-cloudinary', authenticate, requireRole('super_admin', 'admin'), async (req, res, next) => {
+  try {
+    if (!isCloudinaryConfigured()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Cloudinary is not configured. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET.',
+      });
+    }
+
+    const urlMap = new Map();
+    let migratedMedia = 0;
+    let failed = 0;
+    const errors = [];
+
+    const legacyMedia = await Media.find({ storageProvider: { $ne: 'cloudinary' } }).select('+imageData');
+    for (const item of legacyMedia) {
+      try {
+        let buffer = null;
+        if (item.imageData) {
+          const raw = item.imageData;
+          buffer = Buffer.isBuffer(raw)
+            ? raw
+            : raw.value
+            ? Buffer.from(raw.value(true))
+            : Buffer.from(raw.buffer, raw.byteOffset || 0, raw.byteLength ?? raw.position ?? raw.buffer.byteLength);
+        } else if (item.filename) {
+          const legacyPath = path.join(uploadDir, path.basename(item.filename));
+          if (fs.existsSync(legacyPath)) buffer = fs.readFileSync(legacyPath);
+        }
+        if (!buffer) throw new Error('Image bytes are unavailable.');
+
+        const uploaded = await uploadToCloudinary(buffer, {
+          folder: item.folder || 'migrated',
+          mimeType: item.mimeType || 'image/jpeg',
+          filename: item.filename || 'image.jpg',
+        });
+
+        const legacyUrls = [
+          item.url,
+          `/api/media/${item._id}/image`,
+          `/api/media/${item._id}/image?v=2`,
+          item.filename ? `/uploads/${item.filename}` : '',
+        ].filter(Boolean);
+        legacyUrls.forEach((legacyUrl) => urlMap.set(legacyUrl, uploaded.url));
+
+        await Media.updateOne(
+          { _id: item._id },
+          {
+            $set: {
+              url: uploaded.url,
+              size: uploaded.bytes || item.size,
+              storageProvider: 'cloudinary',
+              cloudinaryPublicId: uploaded.publicId,
+            },
+            $unset: { imageData: 1 },
+          }
+        );
+        migratedMedia += 1;
+      } catch (err) {
+        failed += 1;
+        errors.push({ media: item.originalName || item.filename, message: err.message });
+      }
+    }
+
+    // Import external URLs that are still referenced by content.
+    const referenced = await collectReferencedImageUrls();
+    const external = Array.from(referenced).filter(
+      (url) => /^https?:\/\//i.test(url) && !isCloudinaryUrl(url) && !urlMap.has(url)
+    );
+    const MAX_EXTERNAL = 25;
+    let migratedExternal = 0;
+    for (const remoteUrl of external.slice(0, MAX_EXTERNAL)) {
+      try {
+        const uploaded = await uploadRemoteToCloudinary(remoteUrl, { folder: 'migrated' });
+        urlMap.set(remoteUrl, uploaded.url);
+        migratedExternal += 1;
+      } catch (err) {
+        failed += 1;
+        errors.push({ media: remoteUrl, message: err.message });
+      }
+    }
+
+    await applyCloudinaryUrlMap(urlMap);
+
+    res.json({
+      success: true,
+      message: `Migrated ${migratedMedia} uploaded file(s) and ${migratedExternal} external image(s) to Cloudinary.`,
+      data: {
+        migratedMedia,
+        migratedExternal,
+        failed,
+        remainingExternal: Math.max(0, external.length - MAX_EXTERNAL),
+        errors: errors.slice(0, 10),
+      },
+    });
   } catch (err) {
     next(err);
   }

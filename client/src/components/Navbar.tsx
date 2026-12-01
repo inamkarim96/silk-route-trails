@@ -58,7 +58,7 @@ export default function Navbar({ settings }: { settings?: any }) {
             {settings?.logoUrl && !logoError ? (
               <img
                 src={mediaUrl(settings.logoUrl)}
-                alt={`${settings?.companyName || "Silk Route Trails"} logo`}
+                alt={`${settings?.companyName || "Company"} logo`}
                 onError={() => setLogoError(true)}
                 className="h-12 w-auto max-w-[180px] object-contain transition-transform group-hover:scale-105 duration-200 rounded-md"
               />
@@ -67,10 +67,10 @@ export default function Navbar({ settings }: { settings?: any }) {
             )}
             <div className="leading-none">
               <span className="font-serif font-extrabold text-xl sm:text-2xl tracking-tight block text-white">
-                {settings?.companyName || "Silk Route Trails"}
+                {settings?.companyName || ""}
               </span>
               <span className="text-[#d4a017] text-[11px] font-bold tracking-[0.2em] uppercase">
-                Pakistan Expeditions
+                {settings?.tagline || ""}
               </span>
             </div>
           </Link>
@@ -159,7 +159,7 @@ export default function Navbar({ settings }: { settings?: any }) {
                   {settings?.logoUrl && !logoError ? (
                     <img
                       src={mediaUrl(settings.logoUrl)}
-                      alt={`${settings?.companyName || "Silk Route Trails"} logo`}
+                      alt={`${settings?.companyName || "Company"} logo`}
                       onError={() => setLogoError(true)}
                       className="h-11 w-auto max-w-[150px] object-contain rounded-md"
                     />
@@ -167,8 +167,8 @@ export default function Navbar({ settings }: { settings?: any }) {
                     <span className="text-2xl">🏔</span>
                   )}
                   <div className="leading-none">
-                    <span className="font-serif font-bold text-lg block">Silk Route Trails</span>
-                    <span className="text-[#d4a017] text-[11px] uppercase tracking-wider">Pakistan</span>
+                    <span className="font-serif font-bold text-lg block">{settings?.companyName || ""}</span>
+                    <span className="text-[#d4a017] text-[11px] uppercase tracking-wider">{settings?.tagline || ""}</span>
                   </div>
                 </div>
                 <button

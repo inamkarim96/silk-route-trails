@@ -21,11 +21,7 @@ export default async function ServicesPage() {
     <>
       <section className="bg-gradient-to-r from-[#1a3a5c] to-[#2a7a8c] py-20 text-white text-center">
         <div className="container-main">
-          <span className="section-label !text-[#d4bc6a]">End-to-End Logistics</span>
           <h1 className="font-serif text-4xl sm:text-5xl font-bold mt-2">Travel Services</h1>
-          <p className="text-white/80 mt-3 max-w-2xl mx-auto">
-            From 4x4 off-road transport to high-altitude guiding and hotel reservations, we handle all logistics.
-          </p>
         </div>
       </section>
       <section className="py-16 bg-white min-h-[50vh]">

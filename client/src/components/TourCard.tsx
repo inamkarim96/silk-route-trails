@@ -60,9 +60,11 @@ export default function TourCard({ tour }: { tour: TourPackage }) {
 
         {/* Bottom Image Metadata */}
         <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white/95 text-xs font-medium">
-          <span className="flex items-center gap-1 bg-black/40 backdrop-blur-sm px-2.5 py-1 rounded-lg">
-            📍 {tour.destinationName || "Northern Pakistan"}
-          </span>
+          {tour.destinationName && (
+            <span className="flex items-center gap-1 bg-black/40 backdrop-blur-sm px-2.5 py-1 rounded-lg">
+              📍 {tour.destinationName}
+            </span>
+          )}
           <span className="flex items-center gap-1 bg-black/40 backdrop-blur-sm px-2.5 py-1 rounded-lg">
             ⏱ {tour.duration}
           </span>

@@ -30,9 +30,7 @@ export default function ReviewsPage() {
     <>
       <section className="bg-gradient-to-r from-[#1a3a5c] to-[#2a7a8c] py-20 text-white text-center">
         <div className="container-main">
-          <span className="section-label !text-[#d4bc6a]">Verified Feedback</span>
           <h1 className="font-serif text-4xl sm:text-5xl font-bold mt-2">Customer Testimonials</h1>
-          <p className="text-white/80 mt-3 max-w-xl mx-auto">Read authentic travel stories from adventurers across the globe.</p>
         </div>
       </section>
 
@@ -64,7 +62,7 @@ export default function ReviewsPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <input value={form.customerName} onChange={e => setForm({...form, customerName: e.target.value})} placeholder="Your Name *" required className="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-sm bg-white" />
               <input value={form.customerCountry} onChange={e => setForm({...form, customerCountry: e.target.value})} placeholder="Your Country (e.g. United Kingdom)" className="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-sm bg-white" />
-              <input value={form.tourName} onChange={e => setForm({...form, tourName: e.target.value})} placeholder="Tour Package Name (e.g. Hunza Autumn Odyssey)" className="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-sm bg-white" />
+              <input value={form.tourName} onChange={e => setForm({...form, tourName: e.target.value})} placeholder="Tour Package Name (optional)" className="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-sm bg-white" />
               <div>
                 <label className="text-xs font-semibold text-gray-600 block mb-1">Rating</label>
                 <select value={form.rating} onChange={e => setForm({...form, rating: Number(e.target.value)})} className="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-sm bg-white">

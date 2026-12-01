@@ -42,26 +42,31 @@ function AdminImageInput({
 }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [noticeTone, setNoticeTone] = useState<"ok" | "warn">("ok");
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
 
-  const uploadFiles = async () => {
-    if (!selectedFiles.length) return;
+  const uploadFiles = async (files = selectedFiles) => {
+    if (!files.length) return;
     setUploading(true);
     setError("");
+    setNotice("");
     try {
       const urls: string[] = [];
-      for (const rawFile of selectedFiles) {
+      let storedInCloudinary = true;
+      for (const rawFile of files) {
         const file = await prepareImageForUpload(rawFile, {
           maxDimension: folder === "branding" ? 600 : 1920,
         });
         const form = new FormData();
         form.append("file", file);
         form.append("folder", folder);
-        const result = await apiFetch<{ data: { url: string } }>("/media/upload", {
+        const result = await apiFetch<{ data: { url: string }; storageProvider?: string }>("/media/upload", {
           method: "POST",
           body: form,
         });
         urls.push(result.data.url);
+        if (result.storageProvider && result.storageProvider !== "cloudinary") storedInCloudinary = false;
       }
       if (multiple) {
         onChange([...value.split("\n").map((url) => url.trim()).filter(Boolean), ...urls].join("\n"));
@@ -69,6 +74,12 @@ function AdminImageInput({
         onChange(urls[0]);
       }
       setSelectedFiles([]);
+      setNoticeTone(storedInCloudinary ? "ok" : "warn");
+      setNotice(
+        storedInCloudinary
+          ? "Uploaded to Cloudinary."
+          : "Cloudinary is not configured, so the image was stored in MongoDB."
+      );
     } catch (err: any) {
       setError(err.message || "Image upload failed.");
     } finally {
@@ -76,21 +87,44 @@ function AdminImageInput({
     }
   };
 
+  const handleFiles = (files: File[]) => {
+    setSelectedFiles(files);
+    if (files.length) void uploadFiles(files);
+  };
+
   return (
     <div className="space-y-2">
       <label className="block text-xs font-semibold text-gray-600">{label}</label>
       {multiple ? (
-        <textarea value={value || ""} onChange={(event) => onChange(event.target.value)} rows={4} required={required} className="w-full p-3 border border-gray-200 rounded-xl text-sm" placeholder="Paste image URLs, one per line, or upload images below" />
+        <textarea value={value || ""} onChange={(event) => onChange(event.target.value)} rows={4} required={required} className="w-full p-3 border border-gray-200 rounded-xl text-sm" placeholder="Image URLs appear here after upload (or paste existing URLs, one per line)" />
       ) : (
-        <input value={value || ""} onChange={(event) => onChange(event.target.value)} required={required} className="w-full p-3 border border-gray-200 rounded-xl text-sm" placeholder="Paste an image URL or upload an image below" />
+        <input value={value || ""} onChange={(event) => onChange(event.target.value)} required={required} className="w-full p-3 border border-gray-200 rounded-xl text-sm" placeholder="Image URL appears here after upload (or paste an existing URL)" />
+      )}
+      {value && !multiple && (
+        <img src={mediaUrl(value)} alt={`${label} preview`} className="h-24 w-auto max-w-full rounded-lg border border-gray-100 object-contain bg-gray-50" />
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple={multiple} disabled={uploading} onChange={(event) => setSelectedFiles(Array.from(event.target.files || []))} className="max-w-full text-xs" />
-        <button type="button" onClick={() => void uploadFiles()} disabled={uploading || selectedFiles.length === 0} className="btn-primary !text-xs !py-2 !px-3 disabled:opacity-50">
-          {uploading ? "Uploading…" : multiple ? "Upload image(s)" : "Upload image"}
-        </button>
-        <span className="text-xs text-gray-500">JPEG, PNG, WebP, or GIF (auto-optimized before upload)</span>
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          multiple={multiple}
+          disabled={uploading}
+          onChange={(event) => {
+            const files = Array.from(event.target.files || []);
+            event.target.value = "";
+            handleFiles(files);
+          }}
+          className="max-w-full text-xs"
+        />
+        {uploading && <span className="text-xs font-medium text-[#1a3a5c]">Uploading to Cloudinary…</span>}
+        {!uploading && selectedFiles.length > 0 && (
+          <button type="button" onClick={() => void uploadFiles()} className="btn-primary !text-xs !py-2 !px-3">
+            Retry upload
+          </button>
+        )}
+        <span className="text-xs text-gray-500">JPEG, PNG, WebP, or GIF — auto-optimized and uploaded to Cloudinary</span>
       </div>
+      {notice && <p className={`text-xs font-medium ${noticeTone === "ok" ? "text-emerald-600" : "text-amber-700"}`}>{notice}</p>}
       {error && <p className="text-xs text-rose-600">{error}</p>}
     </div>
   );
@@ -99,7 +133,7 @@ function AdminImageInput({
 const emptyDest = () => ({
   name: "",
   slug: "",
-  region: "Northern Pakistan",
+  region: "",
   shortDescription: "",
   detailedDescription: "",
   featuredImage: "",
@@ -245,6 +279,7 @@ export default function AdminDashboard() {
   const [userForm, setUserForm] = useState<any>({ fullName: "", email: "", password: "" });
   const [media, setMedia] = useState<any[]>([]);
   const [mediaStorageProvider, setMediaStorageProvider] = useState<string>("mongodb");
+  const [mediaMigrating, setMediaMigrating] = useState(false);
   const [mediaForm, setMediaForm] = useState<any>({ folder: "general", altText: "", caption: "" });
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [settings, setSettings] = useState<any>({});
@@ -673,14 +708,31 @@ export default function AdminDashboard() {
       fd.append("folder", mediaForm.folder || "general");
       fd.append("altText", mediaForm.altText || "");
       fd.append("caption", mediaForm.caption || "");
-      await apiFetch("/media/upload", { method: "POST", body: fd });
+      const result = await apiFetch<{ data?: any; storageProvider?: string; cloudinaryWarning?: string }>("/media/upload", { method: "POST", body: fd });
       setMediaFile(null);
       setMediaForm({ folder: "general", altText: "", caption: "" });
       await loadMedia();
-      flash("Image uploaded.");
+      flash(result.cloudinaryWarning ? result.cloudinaryWarning : "Image uploaded to Cloudinary.");
     } catch (err: any) {
       alert(err.message || "Upload failed");
     }
+  };
+
+  const migrateMediaToCloudinary = async () => {
+    if (!confirm("Move all legacy and external content images to Cloudinary? This can take a moment.")) return;
+    setMediaMigrating(true);
+    try {
+      const res = await apiFetch<{ message?: string; data?: { migratedMedia?: number; migratedExternal?: number; failed?: number; remainingExternal?: number } }>("/media/migrate-to-cloudinary", { method: "POST" });
+      await loadMedia();
+      await revalidateSite();
+      const d = res.data || {};
+      flash(
+        `${res.message || "Migration complete."}${d.failed ? ` ${d.failed} failed.` : ""}${d.remainingExternal ? ` ${d.remainingExternal} external image(s) remain — run again.` : ""}`
+      );
+    } catch (err: any) {
+      alert(err.message || "Migration failed.");
+    }
+    setMediaMigrating(false);
   };
 
   const saveMediaMeta = async (m: any) => {
@@ -721,11 +773,11 @@ export default function AdminDashboard() {
       fd.append("file", optimized);
       fd.append("folder", "branding");
       fd.append("altText", `${settings.companyName || "Company"} logo`);
-      const res = await apiFetch("/media/upload", { method: "POST", body: fd });
+      const res = await apiFetch<{ data: { url: string }; storageProvider?: string; cloudinaryWarning?: string }>("/media/upload", { method: "POST", body: fd });
       setSettings((prev: any) => ({ ...prev, logoUrl: res.data.url }));
-      flash("Logo uploaded. Click Save All Settings to publish it.");
+      flash(res.cloudinaryWarning ? res.cloudinaryWarning : "Logo uploaded to Cloudinary. Click Save All Settings to publish it.");
     } catch (err: any) {
-      alert(err.message || "Logo upload failed. You can paste an image URL instead.");
+      alert(err.message || "Logo upload failed.");
     }
     setLogoUploading(false);
   };
@@ -770,7 +822,7 @@ export default function AdminDashboard() {
       <aside className="w-full md:w-64 bg-[#1a3a5c] text-white p-5 flex flex-col justify-between shrink-0">
         <div>
           <div className="pb-4 mb-4 border-b border-white/10">
-            <span className="font-serif font-bold text-lg block">Silk Route Trails</span>
+            <span className="font-serif font-bold text-lg block">{settings.companyName || "Admin"}</span>
             <span className="text-xs text-[#c9a84c] uppercase font-semibold">Admin CMS</span>
           </div>
           <nav className="space-y-1">
@@ -1656,6 +1708,19 @@ export default function AdminDashboard() {
                   <button type="submit" className="btn-primary !text-sm w-full">Upload</button>
                 </div>
               </form>
+              <div className="mt-4 pt-4 border-t border-gray-100 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={migrateMediaToCloudinary}
+                  disabled={mediaMigrating || mediaStorageProvider !== "cloudinary"}
+                  className="btn-blue !text-xs !py-2 !px-3 disabled:opacity-50"
+                >
+                  {mediaMigrating ? "Migrating…" : "Migrate existing images to Cloudinary"}
+                </button>
+                <span className="text-xs text-gray-500">
+                  Moves the logo and destination, tour, service, blog, gallery, and homepage images from MongoDB or external hosting to Cloudinary.
+                </span>
+              </div>
             </div>
 
             <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
@@ -1664,7 +1729,12 @@ export default function AdminDashboard() {
                 {media.map((m) => (
                   <div key={m._id} className="border border-gray-100 rounded-xl overflow-hidden p-2 space-y-2">
                     <img src={mediaUrl(m.url)} alt={m.altText || "Upload"} className="w-full h-32 object-cover rounded-lg" />
-                    <div className="text-xs text-gray-500 truncate">{m.originalName || m.filename}</div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-xs text-gray-500 truncate">{m.originalName || m.filename}</div>
+                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${m.storageProvider === "cloudinary" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>
+                        {m.storageProvider === "cloudinary" ? "Cloudinary" : "MongoDB"}
+                      </span>
+                    </div>
                     <input
                       value={m.altText || ""}
                       onChange={(e) => setMedia(media.map((x) => (x._id === m._id ? { ...x, altText: e.target.value } : x)))}
@@ -1707,7 +1777,7 @@ export default function AdminDashboard() {
                     <input
                       value={settings.logoUrl || ""}
                       onChange={(e) => setSettings({ ...settings, logoUrl: e.target.value })}
-                      placeholder="Logo image URL (https://... or /uploads/...)"
+                      placeholder="Logo image URL (uploaded to Cloudinary)"
                       className={input}
                     />
                     <div className="flex flex-wrap items-center gap-2">
@@ -1808,6 +1878,40 @@ export default function AdminDashboard() {
               <div>
                 <label className={label}>Footer Description</label>
                 <textarea value={settings.footerDescription || ""} onChange={(e) => setSettings({ ...settings, footerDescription: e.target.value })} rows={3} className={input} />
+              </div>
+              <div>
+                <label className={label}>Footer Newsletter Title</label>
+                <input value={settings.newsletterTitle || ""} onChange={(e) => setSettings({ ...settings, newsletterTitle: e.target.value })} className={input} placeholder="Leave blank to hide the newsletter banner" />
+              </div>
+              <div>
+                <label className={label}>Footer Newsletter Description</label>
+                <textarea value={settings.newsletterDescription || ""} onChange={(e) => setSettings({ ...settings, newsletterDescription: e.target.value })} rows={2} className={input} placeholder="Shown under the newsletter title" />
+              </div>
+              <div className="pt-2">
+                <h4 className="font-serif font-bold text-base text-[#1a3a5c]">Legal & Policy Pages</h4>
+                <p className="text-[11px] text-gray-500 mt-0.5">
+                  These texts power the public Terms, Privacy, Cancellation, Safety, and Visa pages.
+                </p>
+              </div>
+              <div>
+                <label className={label}>Terms of Service</label>
+                <textarea value={settings.termsContent || ""} onChange={(e) => setSettings({ ...settings, termsContent: e.target.value })} rows={4} className={input} placeholder="Write your booking terms here..." />
+              </div>
+              <div>
+                <label className={label}>Privacy Policy</label>
+                <textarea value={settings.privacyContent || ""} onChange={(e) => setSettings({ ...settings, privacyContent: e.target.value })} rows={4} className={input} placeholder="Write your privacy policy here..." />
+              </div>
+              <div>
+                <label className={label}>Cancellation Policy</label>
+                <textarea value={settings.cancellationContent || ""} onChange={(e) => setSettings({ ...settings, cancellationContent: e.target.value })} rows={4} className={input} placeholder="Write your cancellation policy here..." />
+              </div>
+              <div>
+                <label className={label}>Safety Information</label>
+                <textarea value={settings.safetyInfo || ""} onChange={(e) => setSettings({ ...settings, safetyInfo: e.target.value })} rows={4} className={input} placeholder="Write your safety information here..." />
+              </div>
+              <div>
+                <label className={label}>Visa Information</label>
+                <textarea value={settings.visaInfo || ""} onChange={(e) => setSettings({ ...settings, visaInfo: e.target.value })} rows={4} className={input} placeholder="Write your visa information here..." />
               </div>
               <div className="pt-2">
                 <button type="submit" className="btn-primary !text-sm">Save All Settings</button>

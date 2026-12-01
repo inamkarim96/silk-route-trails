@@ -1,5 +1,6 @@
 import { API_BASE } from "@/lib/serverApi";
 import { mediaUrl } from "@/lib/media";
+import { siteLink } from "@/lib/links";
 import Link from "next/link";
 import TourCard from "@/components/TourCard";
 import DestinationCard from "@/components/DestinationCard";
@@ -25,7 +26,7 @@ export default async function HomePage() {
       <div className="min-h-[70vh] flex items-center justify-center p-4">
         <div className="text-center p-8 bg-white rounded-3xl shadow-xl border border-gray-100 max-w-md mx-auto">
           <div className="text-4xl mb-3">🏔️</div>
-          <h1 className="text-2xl font-serif font-bold text-[#0b1e36] mb-3">Silk Route Trails Pakistan</h1>
+          <h1 className="text-2xl font-serif font-bold text-[#0b1e36] mb-3">Site content unavailable</h1>
           <p className="text-gray-500 mb-6 text-sm">Please ensure the backend API server is running on port 5000.</p>
           <div className="flex justify-center gap-3">
             <Link href="/tours" className="btn-blue !text-xs">Browse Packages</Link>
@@ -41,21 +42,31 @@ export default async function HomePage() {
   const hero: any = secMap.get("hero");
   const whyChoose: any = secMap.get("why_choose_us");
   const promo: any = secMap.get("promo_banner");
+  const featuredToursSec: any = secMap.get("featured_tours");
+  const featuredDestinationsSec: any = secMap.get("featured_destinations");
+  const servicesSec: any = secMap.get("services");
+  const testimonialsSec: any = secMap.get("testimonials");
 
-  const heroImage = mediaUrl(hero?.imageUrl) || "https://images.unsplash.com/photo-1589182373726-e4f658ab50f0?auto=format&fit=crop&w=2000&q=80";
+  const heroImage = mediaUrl(hero?.imageUrl);
   const whatsappDigits = String(settings?.whatsapp || "").replace(/[^0-9]/g, "");
+  const trendingTags = (featuredDestinations || [])
+    .slice(0, 5)
+    .map((destination: any) => ({ label: destination.name, query: destination.name }))
+    .filter((tag: { label?: string }) => Boolean(tag.label));
 
   return (
     <>
       {/* 1. HERO EXPEDITION BANNER */}
-      <section className="relative min-h-[92vh] flex items-center justify-center overflow-hidden py-24 sm:py-32">
+      <section className="relative min-h-[92vh] flex items-center justify-center overflow-hidden py-24 sm:py-32 bg-[#0b1e36]">
         {/* Background Image & Dramatic Overlays */}
         <div className="absolute inset-0 z-0">
-          <img
-            src={heroImage}
-            alt="Karakoram Mountain Range"
-            className="w-full h-full object-cover object-center scale-102 transition-transform duration-1000"
-          />
+          {heroImage && (
+            <img
+              src={heroImage}
+              alt={hero?.title || settings?.companyName || ""}
+              className="w-full h-full object-cover object-center scale-102 transition-transform duration-1000"
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#0b1e36] via-[#0b1e36]/55 to-[#0b1e36]/75" />
           <div className="absolute inset-0 bg-radial-gradient from-transparent to-[#0b1e36]/60" />
         </div>
@@ -64,26 +75,32 @@ export default async function HomePage() {
         <div className="relative z-10 container-main text-center text-white max-w-4xl mx-auto px-4">
           {/* Headline */}
           <h1 className="font-serif text-4xl sm:text-6xl lg:text-7xl font-extrabold mb-5 leading-[1.1] tracking-tight drop-shadow-md">
-            {hero?.title || "Discover Pakistan. Experience Beyond Borders."}
+            {hero?.title || settings?.tagline || ""}
           </h1>
 
           {/* Subtitle */}
           <p className="text-base sm:text-xl text-white/85 mb-8 max-w-2xl mx-auto font-normal leading-relaxed drop-shadow-sm">
-            {hero?.subtitle || "From the majestic peaks of K2 to the ancient valleys of Hunza — expertly guided adventures for travellers worldwide."}
+            {hero?.subtitle || ""}
           </p>
 
           {/* Action CTAs */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 mb-10">
-            <Link href={hero?.buttonLink || "/tours"} className="btn-primary w-full sm:w-auto text-sm sm:text-base">
-              {hero?.buttonText || "Explore Tour Packages"}
-            </Link>
-            <Link href={hero?.secondaryButtonLink || "/plan-trip"} className="btn-outline w-full sm:w-auto text-sm sm:text-base">
-              {hero?.secondaryButtonText || "Tailor-Made Itinerary →"}
-            </Link>
-          </div>
+          {(hero?.buttonText || hero?.secondaryButtonText) && (
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 mb-10">
+              {hero?.buttonText && (
+                <Link href={siteLink(hero?.buttonLink, "/tours")} className="btn-primary w-full sm:w-auto text-sm sm:text-base">
+                  {hero.buttonText}
+                </Link>
+              )}
+              {hero?.secondaryButtonText && (
+                <Link href={siteLink(hero?.secondaryButtonLink, "/plan-trip")} className="btn-outline w-full sm:w-auto text-sm sm:text-base">
+                  {hero.secondaryButtonText}
+                </Link>
+              )}
+            </div>
+          )}
 
           {/* Search Bar Widget */}
-          <SearchBar />
+          <SearchBar trendingTags={trendingTags} />
           {hero?.imageCaption && (
             <p className="mt-6 text-[11px] text-white/60 italic">{hero.imageCaption}</p>
           )}
@@ -127,13 +144,12 @@ export default async function HomePage() {
         <div className="container-main">
           <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-10">
             <div>
-              <span className="section-label">Curated Expeditions</span>
               <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#0b1e36]">
-                Featured Tour Packages
+                {featuredToursSec?.title || "Featured Tours"}
               </h2>
-              <p className="text-gray-500 text-base mt-1 max-w-lg">
-                Handcrafted small-group and private departures across the Karakoram, Himalayas, and Hindukush.
-              </p>
+              {featuredToursSec?.subtitle && (
+                <p className="text-gray-500 text-base mt-1 max-w-lg">{featuredToursSec.subtitle}</p>
+              )}
             </div>
             <Link href="/tours" className="hidden sm:inline-flex text-sm font-bold text-[#0b1e36] hover:text-[#b8860b] transition-colors items-center gap-1">
               View All Tours →
@@ -165,13 +181,12 @@ export default async function HomePage() {
         <div className="container-main">
           <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-10">
             <div>
-              <span className="section-label">Iconic Landscapes</span>
               <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#0b1e36]">
-                Explore Pakistan&apos;s Crown Jewels
+                {featuredDestinationsSec?.title || "Destinations"}
               </h2>
-              <p className="text-gray-500 text-base mt-1 max-w-lg">
-                From fairy-tale alpine meadows to dramatic high-altitude desert plateaus.
-              </p>
+              {featuredDestinationsSec?.subtitle && (
+                <p className="text-gray-500 text-base mt-1 max-w-lg">{featuredDestinationsSec.subtitle}</p>
+              )}
             </div>
             <Link href="/destinations" className="hidden sm:inline-flex text-sm font-bold text-[#0b1e36] hover:text-[#b8860b] transition-colors items-center gap-1">
               All Destinations →
@@ -199,6 +214,7 @@ export default async function HomePage() {
       </section>
 
       {/* 5. INTERACTIVE CUSTOM TRIP PLANNER TEASER */}
+      {promo && (
       <section className="py-16 bg-white">
         <div className="container-main">
           <div className="bg-gradient-to-br from-[#0b1e36] via-[#16325c] to-[#1e6091] rounded-3xl p-8 sm:p-14 text-white shadow-2xl relative overflow-hidden">
@@ -210,46 +226,41 @@ export default async function HomePage() {
             </div>
 
             <div className="max-w-2xl relative z-10">
-              <span className="text-[#d4a017] text-xs font-bold uppercase tracking-widest block mb-2">
-                Tailor-Made Private Journeys
-              </span>
               <h2 className="font-serif text-3xl sm:text-5xl font-bold leading-tight mb-4">
-                Want a 100% Customized Pakistan Itinerary?
+                {promo.title}
               </h2>
-              <p className="text-white/85 text-sm sm:text-base leading-relaxed mb-8">
-                Choose your travel dates, preferred vehicle (4x4 Land Cruiser or Luxury Van), hotel tier, and dream destinations. Our local expedition planners will send a personalized quotation within 24 hours.
-              </p>
+              {(promo.subtitle || promo.content) && (
+                <p className="text-white/85 text-sm sm:text-base leading-relaxed mb-8">
+                  {promo.subtitle || promo.content}
+                </p>
+              )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 text-xs">
-                <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/10">
-                  <div className="text-lg mb-1">🗺️</div>
-                  <strong className="block text-white">1. Select Valleys</strong>
-                  <span className="text-white/70">Hunza, Skardu, Kashmir</span>
+              {promo.items && promo.items.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 text-xs">
+                  {promo.items.map((item: any, i: number) => (
+                    <div key={i} className="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/10">
+                      {item.icon && <div className="text-lg mb-1">{item.icon}</div>}
+                      {item.title && <strong className="block text-white">{item.title}</strong>}
+                      {item.description && <span className="text-white/70">{item.description}</span>}
+                    </div>
+                  ))}
                 </div>
-                <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/10">
-                  <div className="text-lg mb-1">🚙</div>
-                  <strong className="block text-white">2. Pick Logistics</strong>
-                  <span className="text-white/70">Private 4x4, Guides & Hotels</span>
-                </div>
-                <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/10">
-                  <div className="text-lg mb-1">📋</div>
-                  <strong className="block text-white">3. Direct Quote</strong>
-                  <span className="text-white/70">Detailed day-by-day plan</span>
-                </div>
-              </div>
+              )}
 
               <div className="flex flex-col sm:flex-row gap-3">
-                <Link href="/plan-trip" className="btn-primary text-sm font-bold text-center">
-                  Start Custom Trip Planner (2 mins) 🚀
-                </Link>
+                {promo.buttonText && (
+                  <Link href={siteLink(promo.buttonLink, "/plan-trip")} className="btn-primary text-sm font-bold text-center">
+                    {promo.buttonText}
+                  </Link>
+                )}
                 {whatsappDigits && (
                   <a
-                    href={`https://wa.me/${whatsappDigits}?text=Hi! I want to consult regarding a custom Pakistan tour.`}
+                    href={`https://wa.me/${whatsappDigits}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-outline text-sm font-semibold text-center"
                   >
-                    💬 Speak with Trip Expert
+                    💬 WhatsApp
                   </a>
                 )}
               </div>
@@ -257,19 +268,19 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* 6. LOGISTICS & TRAVEL SERVICES */}
       {services && services.length > 0 && (
         <section className="py-16 sm:py-24 bg-[#faf7f2]">
           <div className="container-main">
             <div className="text-center mb-12">
-              <span className="section-label">End-to-End Care</span>
               <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#0b1e36]">
-                Comprehensive Travel Services
+                {servicesSec?.title || "Travel Services"}
               </h2>
-              <p className="text-gray-500 text-base mt-1 max-w-xl mx-auto">
-                Reliable mountain transport, licensed high-altitude porters, visa support, and hotel bookings.
-              </p>
+              {servicesSec?.subtitle && (
+                <p className="text-gray-500 text-base mt-1 max-w-xl mx-auto">{servicesSec.subtitle}</p>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -311,9 +322,8 @@ export default async function HomePage() {
         <section className="py-16 sm:py-24 bg-white">
           <div className="container-main">
             <div className="text-center mb-14">
-              <span className="section-label">Trust & Excellence</span>
               <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#0b1e36]">
-                {whyChoose.title || "The Silk Route Trails Difference"}
+                {whyChoose.title}
               </h2>
               {whyChoose.subtitle && (
                 <p className="text-gray-500 text-base mt-2 max-w-xl mx-auto">{whyChoose.subtitle}</p>
@@ -343,10 +353,12 @@ export default async function HomePage() {
         <section className="py-16 sm:py-24 bg-[#faf7f2]">
           <div className="container-main">
             <div className="text-center mb-12">
-              <span className="section-label">Real Traveler Experiences</span>
               <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#0b1e36]">
-                What Our Travellers Say
+                {testimonialsSec?.title || "Customer Reviews"}
               </h2>
+              {testimonialsSec?.subtitle && (
+                <p className="text-gray-500 text-base mt-1 max-w-xl mx-auto">{testimonialsSec.subtitle}</p>
+              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">

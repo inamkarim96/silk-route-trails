@@ -22,23 +22,29 @@ export default function Footer({
     <footer className="bg-[#0b1e36] text-white pt-16 pb-20 md:pb-12 border-t border-white/10">
       <div className="container-main">
         {/* Top Newsletter & Trust Banner */}
-        <div className="bg-white/5 rounded-3xl p-6 sm:p-10 mb-14 border border-white/10 flex flex-col lg:flex-row items-center justify-between gap-6">
-          <div className="max-w-xl text-center lg:text-left">
-            <span className="text-[#d4a017] text-sm font-bold uppercase tracking-widest">
-              Join Our Global Expedition Club
-            </span>
-            <h3 className="font-serif text-2xl sm:text-3xl font-bold mt-1 text-white">
-              Get Secret Trail Guides & Early Tour Access
-            </h3>
-            <p className="text-white/70 text-base mt-2">
-              Receive seasonal weather updates, permit advisories, and curated northern Pakistan itineraries.
-            </p>
-          </div>
+        {(s?.newsletterTitle || s?.newsletterDescription) && (
+          <div className="bg-white/5 rounded-3xl p-6 sm:p-10 mb-14 border border-white/10 flex flex-col lg:flex-row items-center justify-between gap-6">
+            <div className="max-w-xl text-center lg:text-left">
+              {s?.companyName && (
+                <span className="text-[#d4a017] text-sm font-bold uppercase tracking-widest">
+                  {s.companyName}
+                </span>
+              )}
+              {s?.newsletterTitle && (
+                <h3 className="font-serif text-2xl sm:text-3xl font-bold mt-1 text-white">
+                  {s.newsletterTitle}
+                </h3>
+              )}
+              {s?.newsletterDescription && (
+                <p className="text-white/70 text-base mt-2">{s.newsletterDescription}</p>
+              )}
+            </div>
 
-          <div className="w-full lg:w-auto">
-            <NewsletterForm />
+            <div className="w-full lg:w-auto">
+              <NewsletterForm />
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Main Footer Links */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10 pb-12 border-b border-white/10 text-base">
@@ -48,7 +54,7 @@ export default function Footer({
               {s?.logoUrl ? (
                 <img
                   src={mediaUrl(s.logoUrl)}
-                  alt={`${s?.companyName || "Silk Route Trails"} logo`}
+                  alt={`${s?.companyName || "Company"} logo`}
                   className="h-14 w-auto max-w-[190px] object-contain rounded-md"
                 />
               ) : (
@@ -193,10 +199,12 @@ export default function Footer({
 
 
 
-          <div className="flex gap-4">
-            <Link href="/about" className="hover:text-white transition-colors">Terms of Service</Link>
-            <Link href="/about" className="hover:text-white transition-colors">Privacy Policy</Link>
-            <Link href="/contact" className="hover:text-white transition-colors">Safety FAQ</Link>
+          <div className="flex flex-wrap justify-center gap-x-4 gap-y-2">
+            <Link href="/terms" className="hover:text-white transition-colors">Terms of Service</Link>
+            <Link href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link>
+            <Link href="/cancellation" className="hover:text-white transition-colors">Cancellation Policy</Link>
+            <Link href="/safety" className="hover:text-white transition-colors">Safety Information</Link>
+            <Link href="/visa" className="hover:text-white transition-colors">Visa Information</Link>
           </div>
         </div>
       </div>

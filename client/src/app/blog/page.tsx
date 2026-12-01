@@ -20,9 +20,7 @@ export default async function BlogPage() {
     <>
       <section className="bg-gradient-to-r from-[#1a3a5c] to-[#2a7a8c] py-20 text-white text-center">
         <div className="container-main">
-          <span className="section-label !text-[#d4bc6a]">Guides & Field Stories</span>
           <h1 className="font-serif text-4xl sm:text-5xl font-bold mt-2">Travel Blog</h1>
-          <p className="text-white/80 mt-3 max-w-xl mx-auto">Insider guides on Karakoram Highway, trekking safety, high-altitude preparation, and cultural etiquette.</p>
         </div>
       </section>
       <section className="py-16 bg-white min-h-[50vh]">

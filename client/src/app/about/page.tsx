@@ -20,8 +20,9 @@ export default async function AboutPage() {
     <>
       <section className="bg-gradient-to-r from-[#1a3a5c] to-[#2a7a8c] py-20 text-white text-center">
         <div className="container-main">
-          <span className="section-label !text-[#d4bc6a]">Our Mission & Story</span>
-          <h1 className="font-serif text-4xl sm:text-5xl font-bold mt-2">About Silk Route Trails</h1>
+          <h1 className="font-serif text-4xl sm:text-5xl font-bold mt-2">
+            {about?.companyName ? `About ${about.companyName}` : "About Us"}
+          </h1>
         </div>
       </section>
       <section className="py-16 bg-white">

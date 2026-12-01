@@ -124,6 +124,13 @@ export interface CompanySettings {
   };
   footerDescription?: string;
   footerCopyright?: string;
+  newsletterTitle?: string;
+  newsletterDescription?: string;
+  safetyInfo?: string;
+  visaInfo?: string;
+  termsContent?: string;
+  privacyContent?: string;
+  cancellationContent?: string;
   branding?: {
     faviconUrl?: string;
     primaryColor?: string;

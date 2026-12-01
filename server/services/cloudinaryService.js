@@ -67,6 +67,50 @@ async function uploadToCloudinary(buffer, { folder = 'general', mimeType = 'imag
   };
 }
 
+function isCloudinaryUrl(url) {
+  return /^https?:\/\/res\.cloudinary\.com\//i.test(String(url || '').trim());
+}
+
+/**
+ * Downloads a remote image and stores it in Cloudinary so every content image
+ * is served from the same CDN. Used by the admin "migrate images" action.
+ */
+async function uploadRemoteToCloudinary(remoteUrl, { folder = 'migrated', filename = 'image.jpg' } = {}) {
+  const cfg = getCloudinaryConfig();
+  if (!cfg) throw new Error('Cloudinary is not configured.');
+
+  const url = String(remoteUrl || '').trim();
+  if (!/^https?:\/\//i.test(url)) throw new Error('Only http(s) image URLs can be migrated.');
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  let res;
+  try {
+    res = await fetch(url, { signal: controller.signal, redirect: 'follow' });
+  } finally {
+    clearTimeout(timeout);
+  }
+  if (!res.ok) throw new Error(`Could not download image (${res.status}).`);
+
+  const contentType = String(res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  if (!contentType.startsWith('image/')) throw new Error('Remote URL is not an image.');
+  if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(contentType)) {
+    throw new Error(`Unsupported image type: ${contentType}`);
+  }
+
+  const buffer = Buffer.from(await res.arrayBuffer());
+  if (buffer.length > 10 * 1024 * 1024) throw new Error('Remote image is larger than 10MB.');
+
+  const ext = contentType.split('/')[1].replace('jpeg', 'jpg');
+  const safeName = String(filename || 'image').replace(/\.[^.]+$/, '') || 'image';
+
+  return uploadToCloudinary(buffer, {
+    folder,
+    mimeType: contentType,
+    filename: `${safeName}.${ext}`,
+  });
+}
+
 async function deleteFromCloudinary(publicId) {
   const cfg = getCloudinaryConfig();
   if (!cfg || !publicId) return false;
@@ -90,6 +134,8 @@ async function deleteFromCloudinary(publicId) {
 
 module.exports = {
   isCloudinaryConfigured,
+  isCloudinaryUrl,
   uploadToCloudinary,
+  uploadRemoteToCloudinary,
   deleteFromCloudinary,
 };

@@ -4,15 +4,9 @@ import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import type { SearchResults } from "@/lib/types";
 
-const TRENDING_TAGS = [
-  { label: "Hunza Valley", query: "Hunza" },
-  { label: "K2 Trek", query: "K2" },
-  { label: "Fairy Meadows", query: "Fairy Meadows" },
-  { label: "Skardu", query: "Skardu" },
-  { label: "Jeep Safari", query: "Safari" },
-];
+type TrendingTag = { label: string; query: string };
 
-export default function SearchBar() {
+export default function SearchBar({ trendingTags = [] }: { trendingTags?: TrendingTag[] }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResults | null>(null);
   const [open, setOpen] = useState(false);
@@ -119,19 +113,21 @@ export default function SearchBar() {
       </div>
 
       {/* Trending Quick Search Chips */}
-      <div className="flex flex-wrap items-center justify-center gap-1.5 mt-3 text-xs text-white/80">
-        <span className="text-white/60 text-[11px] mr-1 hidden sm:inline">Popular:</span>
-        {TRENDING_TAGS.map((tag) => (
-          <button
-            key={tag.label}
-            type="button"
-            onClick={() => handleTagClick(tag.query)}
-            className="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white/90 text-[11px] font-medium border border-white/10 transition-colors backdrop-blur-sm"
-          >
-            {tag.label}
-          </button>
-        ))}
-      </div>
+      {trendingTags.length > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-1.5 mt-3 text-xs text-white/80">
+          <span className="text-white/60 text-[11px] mr-1 hidden sm:inline">Popular:</span>
+          {trendingTags.map((tag) => (
+            <button
+              key={tag.label}
+              type="button"
+              onClick={() => handleTagClick(tag.query)}
+              className="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white/90 text-[11px] font-medium border border-white/10 transition-colors backdrop-blur-sm"
+            >
+              {tag.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Dropdown Live Results */}
       {open && results && (
@@ -140,7 +136,7 @@ export default function SearchBar() {
             <div className="p-8 text-center text-gray-500 text-sm">
               <div className="text-3xl mb-2">🏔️</div>
               No matching journeys or places found for &ldquo;{query}&rdquo;.
-              <div className="text-xs text-gray-400 mt-1">Try searching for Hunza, Skardu, Trekking, or 4x4.</div>
+              <div className="text-xs text-gray-400 mt-1">Try a different keyword.</div>
             </div>
           ) : (
             results.results
