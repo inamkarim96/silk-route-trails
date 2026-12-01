@@ -7,7 +7,7 @@ const API = API_BASE;
 
 async function getGallery() {
   try {
-    const res = await fetch(`${API}/gallery?published=true`, { next: { revalidate: 30 } });
+    const res = await fetch(`${API}/gallery?published=true`, { next: { revalidate: 30, tags: ["gallery"] } });
     return res.ok ? (await res.json()).data || [] : [];
   } catch {
     return [];

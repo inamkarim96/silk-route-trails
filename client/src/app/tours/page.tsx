@@ -8,7 +8,7 @@ const API = API_BASE;
 
 async function getTours() {
   try {
-    const res = await fetch(`${API}/tour-packages?status=published`, { next: { revalidate: 30 } });
+    const res = await fetch(`${API}/tour-packages?status=published`, { next: { revalidate: 30, tags: ["tour-packages"] } });
     if (!res.ok) return [];
     return (await res.json()).data || [];
   } catch { return []; }

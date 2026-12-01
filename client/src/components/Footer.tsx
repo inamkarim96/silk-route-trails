@@ -3,7 +3,15 @@ import type { CompanySettings } from "@/lib/types";
 import NewsletterForm from "@/components/NewsletterForm";
 import { mediaUrl } from "@/lib/media";
 
-export default function Footer({ settings }: { settings?: CompanySettings }) {
+export default function Footer({
+  settings,
+  tours = [],
+  destinations = [],
+}: {
+  settings?: CompanySettings;
+  tours?: Array<{ _id?: string; title?: string; slug?: string }>;
+  destinations?: Array<{ _id?: string; name?: string; slug?: string }>;
+}) {
   const s = settings;
   const instagramUrl = s?.socialLinks?.instagram?.trim() || "";
   const facebookUrl = s?.socialLinks?.facebook?.trim() || "";
@@ -48,17 +56,16 @@ export default function Footer({ settings }: { settings?: CompanySettings }) {
               )}
               <div>
                 <span className="font-serif font-extrabold text-2xl block text-white">
-                  {s?.companyName || "Silk Route Trails"}
+                  {s?.companyName || ""}
                 </span>
                 <span className="text-[#d4a017] text-xs font-bold tracking-[0.2em] uppercase">
-                  Discover Pakistan • Beyond Borders
+                  {s?.tagline || ""}
                 </span>
               </div>
             </div>
 
             <p className="text-white/65 leading-relaxed text-base max-w-sm">
-              {s?.footerDescription ||
-                "Specialized in high-altitude treks, cultural expeditions, and bespoke private tours across Gilgit-Baltistan, Khyber Pakhtunkhwa, and Azad Kashmir."}
+              {s?.footerDescription || s?.tagline || ""}
             </p>
 
             {/* Social Icons */}
@@ -116,10 +123,14 @@ export default function Footer({ settings }: { settings?: CompanySettings }) {
               Top Journeys
             </h4>
             <ul className="space-y-2.5 text-white/75">
-              <li><Link href="/tours" className="hover:text-white transition-colors">K2 Base Camp Trek</Link></li>
-              <li><Link href="/tours" className="hover:text-white transition-colors">Hunza Autumn Odyssey</Link></li>
-              <li><Link href="/tours" className="hover:text-white transition-colors">Fairy Meadows & Nanga Parbat</Link></li>
-              <li><Link href="/tours" className="hover:text-white transition-colors">Skardu & Deosai Safari</Link></li>
+              {tours.map((t) => (
+                <li key={t._id || t.slug}>
+                  <Link href={`/tours/${t.slug}`} className="hover:text-white transition-colors">
+                    {t.title}
+                  </Link>
+                </li>
+              ))}
+              <li><Link href="/tours" className="hover:text-[#d4a017] transition-colors font-semibold">All Tour Packages →</Link></li>
               <li><Link href="/plan-trip" className="hover:text-[#d4a017] transition-colors font-semibold">Custom Itinerary Builder →</Link></li>
             </ul>
           </div>
@@ -130,11 +141,14 @@ export default function Footer({ settings }: { settings?: CompanySettings }) {
               Destinations
             </h4>
             <ul className="space-y-2.5 text-white/75">
-              <li><Link href="/destinations" className="hover:text-white transition-colors">Gilgit-Baltistan</Link></li>
-              <li><Link href="/destinations" className="hover:text-white transition-colors">Hunza Valley</Link></li>
-              <li><Link href="/destinations" className="hover:text-white transition-colors">Skardu Baltistan</Link></li>
-              <li><Link href="/destinations" className="hover:text-white transition-colors">Swat & Chitral</Link></li>
-              <li><Link href="/destinations" className="hover:text-white transition-colors">Neelum Valley, Kashmir</Link></li>
+              {destinations.map((d) => (
+                <li key={d._id || d.slug}>
+                  <Link href={`/destinations/${d.slug}`} className="hover:text-white transition-colors">
+                    {d.name}
+                  </Link>
+                </li>
+              ))}
+              <li><Link href="/destinations" className="hover:text-[#d4a017] transition-colors font-semibold">All Destinations →</Link></li>
             </ul>
           </div>
 
@@ -173,7 +187,8 @@ export default function Footer({ settings }: { settings?: CompanySettings }) {
         {/* Bottom Bar with Payment Methods & Copyright */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-white/50">
           <div>
-            {s?.footerCopyright || `© ${new Date().getFullYear()} Silk Route Trails Pakistan. All rights reserved.`}
+            {s?.footerCopyright ||
+              (s?.companyName ? `© ${new Date().getFullYear()} ${s.companyName}. All rights reserved.` : "")}
           </div>
 
 

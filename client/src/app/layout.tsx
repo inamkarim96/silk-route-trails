@@ -19,6 +19,24 @@ async function getSettings() {
   }
 }
 
+async function getFooterContent() {
+  try {
+    const [toursRes, destinationsRes] = await Promise.all([
+      fetch(`${API_BASE}/tour-packages?limit=5`, {
+        next: { revalidate: 30, tags: ["tour-packages"] },
+      }),
+      fetch(`${API_BASE}/destinations?limit=5`, {
+        next: { revalidate: 30, tags: ["destinations"] },
+      }),
+    ]);
+    const tours = toursRes.ok ? (await toursRes.json()).data ?? [] : [];
+    const destinations = destinationsRes.ok ? (await destinationsRes.json()).data ?? [] : [];
+    return { tours, destinations };
+  } catch {
+    return { tours: [], destinations: [] };
+  }
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
   return {
@@ -44,7 +62,7 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const settings = await getSettings();
+  const [settings, footerContent] = await Promise.all([getSettings(), getFooterContent()]);
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -61,7 +79,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           )}
           {children}
         </main>
-        <Footer settings={settings} />
+        <Footer settings={settings} tours={footerContent.tours} destinations={footerContent.destinations} />
         <BottomNav />
         <ServiceWorkerRegister />
       </body>

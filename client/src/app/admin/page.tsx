@@ -17,6 +17,14 @@ const fromCsv = (v: string) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
+async function revalidateSite() {
+  try {
+    await fetch("/api/revalidate", { method: "POST" });
+  } catch {
+    // Non-fatal: the public site also refreshes on its normal revalidation window.
+  }
+}
+
 function AdminImageInput({
   label,
   value,
@@ -407,6 +415,7 @@ export default function AdminDashboard() {
       } else {
         await apiFetch("/destinations", { method: "POST", body: JSON.stringify(payload) });
       }
+      await revalidateSite();
       setDestForm(emptyDest());
       await loadDestinations();
       flash("Destination saved.");
@@ -418,6 +427,7 @@ export default function AdminDashboard() {
   const deleteDestination = async (id: string) => {
     if (!confirm("Delete destination?")) return;
     await apiFetch(`/destinations/${id}`, { method: "DELETE" });
+    await revalidateSite();
     loadDestinations();
   };
 
@@ -458,6 +468,7 @@ export default function AdminDashboard() {
       } else {
         await apiFetch("/tour-packages", { method: "POST", body: JSON.stringify(payload) });
       }
+      await revalidateSite();
       setPkgForm(emptyPkg());
       await loadPackages();
       flash("Tour package saved.");
@@ -469,6 +480,7 @@ export default function AdminDashboard() {
   const deletePackage = async (id: string) => {
     if (!confirm("Delete tour package?")) return;
     await apiFetch(`/tour-packages/${id}`, { method: "DELETE" });
+    await revalidateSite();
     loadPackages();
   };
 
@@ -489,6 +501,7 @@ export default function AdminDashboard() {
       } else {
         await apiFetch("/services", { method: "POST", body: JSON.stringify(payload) });
       }
+      await revalidateSite();
       setSvcForm(emptySvc());
       await loadServices();
       flash("Service saved.");
@@ -500,6 +513,7 @@ export default function AdminDashboard() {
   const deleteService = async (id: string) => {
     if (!confirm("Delete service?")) return;
     await apiFetch(`/services/${id}`, { method: "DELETE" });
+    await revalidateSite();
     loadServices();
   };
 
@@ -516,6 +530,7 @@ export default function AdminDashboard() {
       } else {
         await apiFetch("/blog", { method: "POST", body: JSON.stringify(payload) });
       }
+      await revalidateSite();
       setBlogForm(emptyBlog());
       await loadBlog();
       flash("Blog post saved.");
@@ -527,6 +542,7 @@ export default function AdminDashboard() {
   const deleteBlog = async (id: string) => {
     if (!confirm("Delete blog post?")) return;
     await apiFetch(`/blog/${id}`, { method: "DELETE" });
+    await revalidateSite();
     loadBlog();
   };
 
@@ -539,6 +555,7 @@ export default function AdminDashboard() {
       } else {
         await apiFetch("/gallery", { method: "POST", body: JSON.stringify(galleryForm) });
       }
+      await revalidateSite();
       setGalleryForm(emptyGallery());
       await loadGallery();
       flash("Gallery item saved.");
@@ -550,6 +567,7 @@ export default function AdminDashboard() {
   const deleteGallery = async (id: string) => {
     if (!confirm("Delete gallery item?")) return;
     await apiFetch(`/gallery/${id}`, { method: "DELETE" });
+    await revalidateSite();
     loadGallery();
   };
 
@@ -562,6 +580,7 @@ export default function AdminDashboard() {
       } else {
         await apiFetch("/faqs", { method: "POST", body: JSON.stringify(faqForm) });
       }
+      await revalidateSite();
       setFaqForm(emptyFaq());
       await loadFaqs();
       flash("FAQ saved.");
@@ -573,6 +592,7 @@ export default function AdminDashboard() {
   const deleteFaq = async (id: string) => {
     if (!confirm("Delete FAQ?")) return;
     await apiFetch(`/faqs/${id}`, { method: "DELETE" });
+    await revalidateSite();
     loadFaqs();
   };
 
@@ -585,6 +605,7 @@ export default function AdminDashboard() {
       } else {
         await apiFetch("/admin/homepage", { method: "POST", body: JSON.stringify(homepageForm) });
       }
+      await revalidateSite();
       setHomepageForm(emptyHomepage());
       await loadHomepage();
       flash("Homepage section saved.");
@@ -596,6 +617,7 @@ export default function AdminDashboard() {
   const deleteHomepage = async (id: string) => {
     if (!confirm("Delete homepage section?")) return;
     await apiFetch(`/admin/homepage/${id}`, { method: "DELETE" });
+    await revalidateSite();
     loadHomepage();
   };
 
@@ -612,6 +634,7 @@ export default function AdminDashboard() {
       delete payload.imageCaptionsText;
       delete payload._id;
       await apiFetch("/admin/about", { method: "PUT", body: JSON.stringify(payload) });
+      await revalidateSite();
       setAboutMsg("✓ About content saved!");
       setTimeout(() => setAboutMsg(""), 3000);
     } catch (err: any) {
@@ -681,6 +704,7 @@ export default function AdminDashboard() {
   // ---------------- Reviews / requests ----------------
   const moderateReview = async (id: string, status: string) => {
     await apiFetch(`/reviews/${id}`, { method: "PATCH", body: JSON.stringify({ status, isVerifiedTestimonial: status === "approved" }) });
+    await revalidateSite();
     loadReviews();
   };
 
@@ -711,11 +735,7 @@ export default function AdminDashboard() {
     try {
       const res = await apiFetch<{ data: any }>("/admin/settings", { method: "PUT", body: JSON.stringify(settings) });
       if (res?.data) setSettings(res.data);
-      try {
-        await fetch("/api/revalidate", { method: "POST" });
-      } catch {
-        // Non-fatal: pages will still refresh via their normal revalidation window.
-      }
+      await revalidateSite();
       setSettingsMsg("✓ Settings saved live!");
       setTimeout(() => setSettingsMsg(""), 3000);
     } catch (err: any) {
@@ -1756,19 +1776,19 @@ export default function AdminDashboard() {
                 <div>
                   <label className={label}>License Authority</label>
                   <input
-                    value={settings.licenseAuthority ?? "Government of Pakistan"}
+                    value={settings.licenseAuthority || ""}
                     onChange={(e) => setSettings({ ...settings, licenseAuthority: e.target.value })}
                     className={input}
-                    placeholder="Government of Pakistan"
+                    placeholder="e.g. Government of Pakistan"
                   />
                 </div>
                 <div>
                   <label className={label}>License Number</label>
                   <input
-                    value={settings.licenseNumber ?? "DTS-1482"}
+                    value={settings.licenseNumber || ""}
                     onChange={(e) => setSettings({ ...settings, licenseNumber: e.target.value })}
                     className={input}
-                    placeholder="DTS-1482"
+                    placeholder="e.g. DTS-1482"
                   />
                 </div>
               </div>

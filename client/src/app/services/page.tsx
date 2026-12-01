@@ -8,7 +8,7 @@ const API = API_BASE;
 
 async function getServices() {
   try {
-    const res = await fetch(`${API}/services?status=published`, { next: { revalidate: 30 } });
+    const res = await fetch(`${API}/services?status=published`, { next: { revalidate: 30, tags: ["services"] } });
     return res.ok ? (await res.json()).data || [] : [];
   } catch {
     return [];

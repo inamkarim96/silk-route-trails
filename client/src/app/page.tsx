@@ -9,7 +9,7 @@ const API = API_BASE;
 
 async function getBootstrap() {
   try {
-    const res = await fetch(`${API}/public/bootstrap`, { next: { revalidate: 30 } });
+    const res = await fetch(`${API}/public/bootstrap`, { next: { revalidate: 30, tags: ["homepage"] } });
     if (!res.ok) return null;
     return (await res.json()).data;
   } catch {
@@ -36,13 +36,14 @@ export default async function HomePage() {
     );
   }
 
-  const { settings, homepageSections, featuredDestinations, featuredTours, services, reviews } = data;
+  const { settings, homepageSections, featuredDestinations, featuredTours, services, reviews, stats } = data;
   const secMap = new Map<string, any>((homepageSections || []).map((s: any) => [s.key, s]));
   const hero: any = secMap.get("hero");
   const whyChoose: any = secMap.get("why_choose_us");
   const promo: any = secMap.get("promo_banner");
 
   const heroImage = mediaUrl(hero?.imageUrl) || "https://images.unsplash.com/photo-1589182373726-e4f658ab50f0?auto=format&fit=crop&w=2000&q=80";
+  const whatsappDigits = String(settings?.whatsapp || "").replace(/[^0-9]/g, "");
 
   return (
     <>
@@ -94,20 +95,28 @@ export default async function HomePage() {
         <div className="container-main">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center divide-x divide-white/10">
             <div className="px-2">
-              <div className="text-xl sm:text-2xl font-bold font-serif text-[#d4a017]">★ 4.9 / 5.0</div>
-              <div className="text-[11px] uppercase tracking-wider text-white/60 mt-0.5">350+ Global Travellers</div>
+              <div className="text-xl sm:text-2xl font-bold font-serif text-[#d4a017]">
+                {stats?.rating ? `★ ${stats.rating} / 5.0` : "★"}
+              </div>
+              <div className="text-[11px] uppercase tracking-wider text-white/60 mt-0.5">
+                {stats?.reviews ? `${stats.reviews} Verified Reviews` : "Verified Reviews"}
+              </div>
             </div>
             <div className="px-2">
-              <div className="text-xl sm:text-2xl font-bold font-serif text-[#d4a017]">100%</div>
-              <div className="text-[11px] uppercase tracking-wider text-white/60 mt-0.5">Guaranteed Departures</div>
+              <div className="text-xl sm:text-2xl font-bold font-serif text-[#d4a017]">{stats?.destinations ?? 0}</div>
+              <div className="text-[11px] uppercase tracking-wider text-white/60 mt-0.5">Destinations</div>
             </div>
             <div className="px-2">
-              <div className="text-xl sm:text-2xl font-bold font-serif text-[#d4a017]">15+ Years</div>
-              <div className="text-[11px] uppercase tracking-wider text-white/60 mt-0.5">Mountain Leadership</div>
+              <div className="text-xl sm:text-2xl font-bold font-serif text-[#d4a017]">{stats?.tours ?? 0}</div>
+              <div className="text-[11px] uppercase tracking-wider text-white/60 mt-0.5">Tour Packages</div>
             </div>
             <div className="px-2">
-              <div className="text-xl sm:text-2xl font-bold font-serif text-[#d4a017]">Govt. Licensed</div>
-              <div className="text-[11px] uppercase tracking-wider text-white/60 mt-0.5">License #{settings?.licenseNumber || "DTS-1482"}</div>
+              <div className="text-xl sm:text-2xl font-bold font-serif text-[#d4a017]">
+                {settings?.licenseAuthority || settings?.licenseNumber || "Licensed Operator"}
+              </div>
+              <div className="text-[11px] uppercase tracking-wider text-white/60 mt-0.5">
+                {settings?.licenseNumber ? `License #${settings.licenseNumber}` : ""}
+              </div>
             </div>
           </div>
         </div>
@@ -233,14 +242,16 @@ export default async function HomePage() {
                 <Link href="/plan-trip" className="btn-primary text-sm font-bold text-center">
                   Start Custom Trip Planner (2 mins) 🚀
                 </Link>
-                <a
-                  href={`https://wa.me/${settings?.whatsapp || "923001234567"}?text=Hi! I want to consult regarding a custom Pakistan tour.`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-outline text-sm font-semibold text-center"
-                >
-                  💬 Speak with Trip Expert
-                </a>
+                {whatsappDigits && (
+                  <a
+                    href={`https://wa.me/${whatsappDigits}?text=Hi! I want to consult regarding a custom Pakistan tour.`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-outline text-sm font-semibold text-center"
+                  >
+                    💬 Speak with Trip Expert
+                  </a>
+                )}
               </div>
             </div>
           </div>

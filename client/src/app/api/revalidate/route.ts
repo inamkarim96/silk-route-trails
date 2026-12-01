@@ -19,6 +19,13 @@ export async function POST(request: Request) {
   }
 
   revalidateTag("company-settings", { expire: 0 });
+  revalidateTag("homepage", { expire: 0 });
+  revalidateTag("destinations", { expire: 0 });
+  revalidateTag("tour-packages", { expire: 0 });
+  revalidateTag("services", { expire: 0 });
+  revalidateTag("blog", { expire: 0 });
+  revalidateTag("gallery", { expire: 0 });
+  revalidateTag("about", { expire: 0 });
   revalidatePath("/", "layout");
   return NextResponse.json({ revalidated: true, now: Date.now() });
 }

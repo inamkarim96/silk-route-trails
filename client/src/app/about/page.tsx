@@ -7,7 +7,7 @@ const API = API_BASE;
 
 async function getAbout() {
   try {
-    const res = await fetch(`${API}/public/about`, { next: { revalidate: 30 } });
+    const res = await fetch(`${API}/public/about`, { next: { revalidate: 30, tags: ["about"] } });
     return res.ok ? (await res.json()).data : null;
   } catch {
     return null;

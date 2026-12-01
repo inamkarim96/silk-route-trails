@@ -16,7 +16,7 @@ const router = express.Router();
 // GET /api/public/bootstrap — Single call for public layout & homepage
 router.get('/public/bootstrap', async (req, res, next) => {
   try {
-    const [settings, about, sections, featuredDestinations, featuredTours, services, reviews, faqs] = await Promise.all([
+    const [settings, about, sections, featuredDestinations, featuredTours, services, reviews, faqs, destinationCount, tourCount, serviceCount, reviewStats] = await Promise.all([
       CompanySettings.findOne({ singletonKey: 'settings' }).lean(),
       AboutContent.findOne({ singletonKey: 'about', status: 'published' }).lean(),
       HomepageSection.find({ isEnabled: true, status: 'published' }).sort({ order: 1 }).lean(),
@@ -25,6 +25,13 @@ router.get('/public/bootstrap', async (req, res, next) => {
       Service.find({ status: 'published', deletedAt: null }).sort({ createdAt: 1 }).limit(6).lean(),
       Review.find({ status: 'approved', isVerifiedTestimonial: true }).sort({ createdAt: -1 }).limit(6).lean(),
       Faq.find({ isPublished: true }).sort({ order: 1 }).limit(10).lean(),
+      Destination.countDocuments({ status: 'published', deletedAt: null }),
+      TourPackage.countDocuments({ status: 'published', deletedAt: null }),
+      Service.countDocuments({ status: 'published', deletedAt: null }),
+      Review.aggregate([
+        { $match: { status: 'approved' } },
+        { $group: { _id: null, count: { $sum: 1 }, average: { $avg: '$rating' } } },
+      ]),
     ]);
 
     res.json({
@@ -38,6 +45,13 @@ router.get('/public/bootstrap', async (req, res, next) => {
         services,
         reviews,
         faqs,
+        stats: {
+          destinations: destinationCount,
+          tours: tourCount,
+          services: serviceCount,
+          reviews: reviewStats[0]?.count || 0,
+          rating: Number((reviewStats[0]?.average || 0).toFixed(1)),
+        },
       },
     });
   } catch (err) {

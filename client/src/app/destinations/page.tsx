@@ -8,7 +8,7 @@ const API = API_BASE;
 
 async function getDestinations() {
   try {
-    const res = await fetch(`${API}/destinations?status=published`, { next: { revalidate: 30 } });
+    const res = await fetch(`${API}/destinations?status=published`, { next: { revalidate: 30, tags: ["destinations"] } });
     if (!res.ok) return [];
     return (await res.json()).data || [];
   } catch { return []; }
