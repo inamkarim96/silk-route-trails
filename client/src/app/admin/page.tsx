@@ -89,7 +89,8 @@ function AdminImageInput({
 
   const handleFiles = (files: File[]) => {
     setSelectedFiles(files);
-    if (files.length) void uploadFiles(files);
+    setError("");
+    setNotice("");
   };
 
   return (
@@ -116,12 +117,14 @@ function AdminImageInput({
           }}
           className="max-w-full text-xs"
         />
-        {uploading && <span className="text-xs font-medium text-[#1a3a5c]">Uploading to Cloudinary…</span>}
-        {!uploading && selectedFiles.length > 0 && (
-          <button type="button" onClick={() => void uploadFiles()} className="btn-primary !text-xs !py-2 !px-3">
-            Retry upload
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => void uploadFiles()}
+          disabled={uploading || selectedFiles.length === 0}
+          className="btn-primary !text-xs !py-2 !px-3 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {uploading ? "Uploading…" : "Upload to Cloudinary"}
+        </button>
         <span className="text-xs text-gray-500">JPEG, PNG, WebP, or GIF — auto-optimized and uploaded to Cloudinary</span>
       </div>
       {notice && <p className={`text-xs font-medium ${noticeTone === "ok" ? "text-emerald-600" : "text-amber-700"}`}>{notice}</p>}
