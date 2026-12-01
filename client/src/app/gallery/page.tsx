@@ -1,4 +1,5 @@
 import { API_BASE } from "@/lib/serverApi";
+import { mediaUrl } from "@/lib/media";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Gallery" };
@@ -34,7 +35,7 @@ export default async function GalleryPage() {
                     {g.mediaType === "video" ? (
                       <div className="w-full h-full flex items-center justify-center bg-slate-900 text-white text-4xl">▶</div>
                     ) : (
-                      <img src={g.url} alt={g.caption || g.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
+                      <img src={mediaUrl(g.url)} alt={g.caption || g.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
                     )}
                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/50 transition-colors flex items-end p-4">
                       <div className="text-white opacity-0 group-hover:opacity-100 transition-opacity">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Destination } from "@/lib/types";
+import { mediaUrl } from "@/lib/media";
 
 export default function DestinationCard({ dest }: { dest: Destination }) {
   return (
@@ -9,7 +10,7 @@ export default function DestinationCard({ dest }: { dest: Destination }) {
         <div className="relative h-52 sm:h-56 overflow-hidden bg-slate-900">
           {dest.featuredImage ? (
             <img
-              src={dest.featuredImage}
+              src={mediaUrl(dest.featuredImage)}
               alt={dest.name}
               className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
               loading="lazy"

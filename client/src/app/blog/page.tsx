@@ -1,4 +1,5 @@
 import { API_BASE } from "@/lib/serverApi";
+import { mediaUrl } from "@/lib/media";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Travel Blog" };
@@ -33,7 +34,7 @@ export default async function BlogPage() {
                   <div>
                     {p.featuredImage && (
                       <div className="h-48 overflow-hidden bg-gray-100">
-                        <img src={p.featuredImage} alt={p.title} className="w-full h-full object-cover" />
+                        <img src={mediaUrl(p.featuredImage)} alt={p.title} className="w-full h-full object-cover" />
                       </div>
                     )}
                     <div className="p-6">

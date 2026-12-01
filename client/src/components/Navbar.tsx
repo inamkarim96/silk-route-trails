@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { getUser, clearAuth } from "@/lib/api";
+import { mediaUrl } from "@/lib/media";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
@@ -21,6 +22,7 @@ export default function Navbar({ settings }: { settings?: any }) {
   const [user, setUser] = useState<any>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [logoError, setLogoError] = useState(false);
 
   useEffect(() => {
     setUser(getUser());
@@ -29,8 +31,13 @@ export default function Navbar({ settings }: { settings?: any }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Close mobile menu on route change
   useEffect(() => {
+    setLogoError(false);
+  }, [settings?.logoUrl]);
+
+  // Sync auth state & close mobile menu on route change
+  useEffect(() => {
+    setUser(getUser());
     setMenuOpen(false);
   }, [pathname]);
 
@@ -51,10 +58,11 @@ export default function Navbar({ settings }: { settings?: any }) {
         <div className="container-main flex items-center justify-between">
           {/* Left: Brand Logo */}
           <Link href="/" className="flex items-center gap-2.5 text-white group">
-            {settings?.logoUrl ? (
+            {settings?.logoUrl && !logoError ? (
               <img
-                src={settings.logoUrl}
+                src={mediaUrl(settings.logoUrl)}
                 alt={`${settings?.companyName || "Silk Route Trails"} logo`}
+                onError={() => setLogoError(true)}
                 className="h-12 w-auto max-w-[180px] object-contain transition-transform group-hover:scale-105 duration-200 rounded-md"
               />
             ) : (
@@ -170,10 +178,11 @@ export default function Navbar({ settings }: { settings?: any }) {
             <div>
               <div className="flex items-center justify-between pb-5 border-b border-white/10 mb-6">
                 <div className="flex items-center gap-2">
-                  {settings?.logoUrl ? (
+                  {settings?.logoUrl && !logoError ? (
                     <img
-                      src={settings.logoUrl}
+                      src={mediaUrl(settings.logoUrl)}
                       alt={`${settings?.companyName || "Silk Route Trails"} logo`}
+                      onError={() => setLogoError(true)}
                       className="h-11 w-auto max-w-[150px] object-contain rounded-md"
                     />
                   ) : (

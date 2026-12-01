@@ -10,6 +10,23 @@ interface FetchOptions extends RequestInit {
   skipAuth?: boolean;
 }
 
+function isTokenExpired(token: string | null): boolean {
+  if (!token) return true;
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return false;
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const payload = JSON.parse(atob(padded));
+    if (typeof payload.exp === "number" && payload.exp * 1000 <= Date.now()) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export async function apiFetch<T = any>(endpoint: string, options: FetchOptions = {}): Promise<T> {
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
   const url = `${API_BASE}${cleanEndpoint}`;
@@ -23,7 +40,7 @@ export async function apiFetch<T = any>(endpoint: string, options: FetchOptions 
     headers["Content-Type"] = headers["Content-Type"] || "application/json";
   }
 
-  const token = typeof window !== "undefined" ? localStorage.getItem("srt_token") : null;
+  const token = typeof window !== "undefined" ? getToken() : null;
   if (token && !skipAuth) {
     headers["Authorization"] = `Bearer ${token}`;
   }
@@ -41,6 +58,16 @@ export async function apiFetch<T = any>(endpoint: string, options: FetchOptions 
 
   if (!res.ok) {
     const err = await res.json().catch(() => null);
+    if (res.status === 401 && !skipAuth && typeof window !== "undefined") {
+      clearAuth();
+      if (!window.location.pathname.startsWith("/login")) {
+        const currentPath = `${window.location.pathname}${window.location.search}`;
+        window.location.replace(`/login?expired=1&redirect=${encodeURIComponent(currentPath)}`);
+      }
+      const authError = new Error(err?.message || "Invalid or expired session token.");
+      (authError as any).isAuthError = true;
+      throw authError;
+    }
     if (err?.message) throw new Error(err.message);
     if (res.status >= 500) {
       throw new Error("The API server is unavailable. Start the full app with `npm run dev` from the project root.");
@@ -56,14 +83,24 @@ export function setToken(token: string) {
 }
 
 export function getToken(): string | null {
-  if (typeof window !== "undefined") return localStorage.getItem("srt_token");
-  return null;
+  if (typeof window === "undefined") return null;
+  const token = localStorage.getItem("srt_token");
+  if (!token) return null;
+  if (isTokenExpired(token)) {
+    clearAuth();
+    return null;
+  }
+  return token;
 }
 
 export function clearAuth() {
   if (typeof window !== "undefined") {
+    const hadSession = Boolean(localStorage.getItem("srt_token") || localStorage.getItem("srt_user"));
     localStorage.removeItem("srt_token");
     localStorage.removeItem("srt_user");
+    if (hadSession) {
+      fetch(`${API_BASE}/auth/logout`, { method: "POST", credentials: "include" }).catch(() => {});
+    }
   }
 }
 
@@ -73,6 +110,8 @@ export function setUser(user: any) {
 
 export function getUser(): any {
   if (typeof window === "undefined") return null;
+  const token = getToken();
+  if (!token) return null;
   try {
     return JSON.parse(localStorage.getItem("srt_user") || "null");
   } catch {

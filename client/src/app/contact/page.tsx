@@ -3,6 +3,36 @@ import { useState, useEffect } from "react";
 import { apiFetch } from "@/lib/api";
 import type { CompanySettings } from "@/lib/types";
 
+const DEFAULT_SEEDED_MAP_MARKERS = [
+  "2zMzPCsDQyJzM3LjQiTiA3M8KwMDMnMTguNCJF",
+  "2d73.0551!3d33.7104",
+];
+
+function getMapUrls(officeAddress?: string, googleMapsEmbedUrl?: string) {
+  const cleanAddress = officeAddress?.trim();
+  const cleanEmbed = googleMapsEmbedUrl?.trim();
+  const isDefaultSeededMap = Boolean(
+    cleanEmbed && DEFAULT_SEEDED_MAP_MARKERS.some((marker) => cleanEmbed.includes(marker))
+  );
+
+  const openInMapsUrl = cleanAddress
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cleanAddress)}`
+    : cleanEmbed || "";
+
+  // Prefer explicit custom embed URLs, otherwise derive the embed map from officeAddress
+  // so both the embedded pin and "Open in Maps" always reflect the current address.
+  let embedUrl = "";
+  if (cleanEmbed && !isDefaultSeededMap) {
+    embedUrl = cleanEmbed;
+  } else if (cleanAddress) {
+    embedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(cleanAddress)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+  } else if (cleanEmbed) {
+    embedUrl = cleanEmbed;
+  }
+
+  return { embedUrl, openInMapsUrl };
+}
+
 export default function ContactPage() {
   const [settings, setSettings] = useState<CompanySettings | null>(null);
   const [form, setForm] = useState({ name: "", email: "", phone: "", subject: "", message: "" });
@@ -14,6 +44,11 @@ export default function ContactPage() {
       .then(r => setSettings(r.data))
       .catch(() => {});
   }, []);
+
+  const { embedUrl, openInMapsUrl } = getMapUrls(
+    settings?.officeAddress,
+    settings?.googleMapsEmbedUrl
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,16 +80,51 @@ export default function ContactPage() {
             <div className="space-y-4 text-gray-700 text-sm">
               {settings?.phone && <div className="flex items-center gap-3">📞 <span>{settings.phone}</span></div>}
               {settings?.email && <div className="flex items-center gap-3">📧 <a href={`mailto:${settings.email}`} className="text-[#1a3a5c] font-medium hover:underline">{settings.email}</a></div>}
-              {settings?.officeAddress && <div className="flex items-center gap-3">📍 <span>{settings.officeAddress}</span></div>}
+              {settings?.officeAddress && (
+                <div className="flex items-center gap-3">
+                  📍{" "}
+                  <a
+                    href={openInMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#1a3a5c] font-medium hover:underline"
+                  >
+                    {settings.officeAddress}
+                  </a>
+                </div>
+              )}
               {settings?.whatsapp && (
                 <div className="flex items-center gap-3">
                   💬 <a href={`https://wa.me/${settings.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-emerald-600 font-semibold hover:underline">WhatsApp: +{settings.whatsapp}</a>
                 </div>
               )}
             </div>
-            {settings?.googleMapsEmbedUrl && (
-              <div className="mt-8 rounded-xl overflow-hidden h-64 border border-gray-200">
-                <iframe src={settings.googleMapsEmbedUrl} width="100%" height="100%" style={{ border: 0 }} allowFullScreen loading="lazy" />
+            {embedUrl && (
+              <div className="mt-8">
+                <div className="rounded-xl overflow-hidden h-64 border border-gray-200">
+                  <iframe
+                    src={embedUrl}
+                    title={settings?.officeAddress ? `Map of ${settings.officeAddress}` : "Office Location Map"}
+                    width="100%"
+                    height="100%"
+                    style={{ border: 0 }}
+                    allowFullScreen
+                    loading="lazy"
+                  />
+                </div>
+                {openInMapsUrl && (
+                  <div className="mt-2.5 flex justify-end">
+                    <a
+                      href={openInMapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1a3a5c] hover:text-[#b8860b] hover:underline"
+                    >
+                      <span>Open in Google Maps</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                )}
               </div>
             )}
           </div>

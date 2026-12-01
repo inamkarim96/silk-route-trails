@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { TourPackage } from "@/lib/types";
+import { mediaUrl } from "@/lib/media";
 
 export default function TourCard({ tour }: { tour: TourPackage }) {
   const [liked, setLiked] = useState(false);
@@ -14,7 +15,7 @@ export default function TourCard({ tour }: { tour: TourPackage }) {
       <div className="relative h-56 sm:h-60 overflow-hidden bg-slate-900">
         {tour.mainImage ? (
           <img
-            src={tour.mainImage}
+            src={mediaUrl(tour.mainImage)}
             alt={tour.title}
             className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
             loading="lazy"

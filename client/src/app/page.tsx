@@ -1,4 +1,5 @@
 import { API_BASE } from "@/lib/serverApi";
+import { mediaUrl } from "@/lib/media";
 import Link from "next/link";
 import TourCard from "@/components/TourCard";
 import DestinationCard from "@/components/DestinationCard";
@@ -41,7 +42,7 @@ export default async function HomePage() {
   const whyChoose: any = secMap.get("why_choose_us");
   const promo: any = secMap.get("promo_banner");
 
-  const heroImage = hero?.imageUrl || "https://images.unsplash.com/photo-1589182373726-e4f658ab50f0?auto=format&fit=crop&w=2000&q=80";
+  const heroImage = mediaUrl(hero?.imageUrl) || "https://images.unsplash.com/photo-1589182373726-e4f658ab50f0?auto=format&fit=crop&w=2000&q=80";
 
   return (
     <>
@@ -60,12 +61,6 @@ export default async function HomePage() {
 
         {/* Content Container */}
         <div className="relative z-10 container-main text-center text-white max-w-4xl mx-auto px-4">
-          {/* Eyebrow Pill */}
-          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/20 text-[#d4a017] text-xs font-bold px-4 py-1.5 rounded-full mb-6 shadow-sm">
-            <span>🇵🇰</span>
-            <span>Pakistan&apos;s Premier Expedition & Tourism Platform</span>
-          </div>
-
           {/* Headline */}
           <h1 className="font-serif text-4xl sm:text-6xl lg:text-7xl font-extrabold mb-5 leading-[1.1] tracking-tight drop-shadow-md">
             {hero?.title || "Discover Pakistan. Experience Beyond Borders."}

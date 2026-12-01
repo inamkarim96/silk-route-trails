@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { apiFetch, setToken, setUser } from "@/lib/api";
 
@@ -8,11 +8,25 @@ export default function LoginPage() {
   const [isRegister, setIsRegister] = useState(false);
   const [form, setForm] = useState({ email: "", password: "", fullName: "", phone: "" });
   const [error, setError] = useState("");
+  const [sessionNotice, setSessionNotice] = useState("");
+  const [redirectTo, setRedirectTo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("expired") === "1") {
+      setSessionNotice("Your session expired. Please sign in again.");
+    }
+    const nextPath = params.get("redirect");
+    if (nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")) {
+      setRedirectTo(nextPath);
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setSessionNotice("");
     setLoading(true);
     try {
       if (isRegister) {
@@ -25,7 +39,11 @@ export default function LoginPage() {
       });
       setToken(res.token);
       setUser(res.user);
-      const dest = res.user.roleName === "customer" ? "/customer" : "/admin";
+      const defaultDest = res.user.roleName === "customer" ? "/customer" : "/admin";
+      const dest =
+        redirectTo && !(res.user.roleName === "customer" && redirectTo.startsWith("/admin"))
+          ? redirectTo
+          : defaultDest;
       router.push(dest);
     } catch (err: any) {
       setError(err.message || "Authentication failed");
@@ -80,6 +98,7 @@ export default function LoginPage() {
             minLength={8}
             className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#c9a84c]/50 outline-none text-sm"
           />
+          {sessionNotice && <p className="text-amber-800 text-xs font-semibold bg-amber-50 border border-amber-200 p-2.5 rounded-lg">{sessionNotice}</p>}
           {error && <p className="text-rose-600 text-xs font-semibold bg-rose-50 p-2.5 rounded-lg">{error}</p>}
           <button type="submit" disabled={loading} className="btn-primary w-full justify-center disabled:opacity-50 text-sm">
             {loading ? "Please wait..." : isRegister ? "Create Account" : "Sign In"}

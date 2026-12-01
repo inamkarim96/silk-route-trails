@@ -216,11 +216,34 @@ router.get('/admin/settings', authenticate, requireRole('super_admin', 'admin'),
   }
 });
 
+const DEFAULT_SEEDED_MAP_MARKERS = [
+  '2zMzPCsDQyJzM3LjQiTiA3M8KwMDMnMTguNCJF',
+  '2d73.0551!3d33.7104',
+];
+
+function buildEmbedMapUrl(address) {
+  return `https://maps.google.com/maps?q=${encodeURIComponent(address.trim())}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+}
+
 router.put('/admin/settings', authenticate, requireRole('super_admin', 'admin'), async (req, res, next) => {
   try {
+    const existing = await CompanySettings.findOne({ singletonKey: 'settings' }).lean();
+    const payload = { ...req.body, singletonKey: 'settings' };
+    const nextAddress = typeof payload.officeAddress === 'string' ? payload.officeAddress.trim() : '';
+    const prevAddress = typeof existing?.officeAddress === 'string' ? existing.officeAddress.trim() : '';
+    const submittedMap = typeof payload.googleMapsEmbedUrl === 'string' ? payload.googleMapsEmbedUrl.trim() : '';
+    const isSeededOrEmpty =
+      !submittedMap ||
+      DEFAULT_SEEDED_MAP_MARKERS.some((marker) => submittedMap.includes(marker));
+    const mapUnchangedFromPrev = existing && submittedMap === (existing.googleMapsEmbedUrl || '').trim();
+
+    if (nextAddress && (isSeededOrEmpty || (nextAddress !== prevAddress && mapUnchangedFromPrev))) {
+      payload.googleMapsEmbedUrl = buildEmbedMapUrl(nextAddress);
+    }
+
     const settings = await CompanySettings.findOneAndUpdate(
       { singletonKey: 'settings' },
-      { ...req.body, singletonKey: 'settings' },
+      payload,
       { new: true, upsert: true, runValidators: true }
     );
     await recordAudit(req, 'UPDATE', 'CompanySettings', settings._id);

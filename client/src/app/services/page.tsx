@@ -1,4 +1,5 @@
 import { API_BASE } from "@/lib/serverApi";
+import { mediaUrl } from "@/lib/media";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -34,7 +35,7 @@ export default async function ServicesPage() {
               <div key={s._id} className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-lg transition-shadow border border-gray-100 flex flex-col justify-between">
                 {s.image && (
                   <figure className="-mx-6 -mt-6 mb-5 overflow-hidden">
-                    <img src={s.image} alt={s.imageCaption || s.name} className="w-full h-48 object-cover" loading="lazy" />
+                    <img src={mediaUrl(s.image)} alt={s.imageCaption || s.name} className="w-full h-48 object-cover" loading="lazy" />
                     {s.imageCaption && <figcaption className="px-6 py-2 text-xs text-gray-500 italic">{s.imageCaption}</figcaption>}
                   </figure>
                 )}

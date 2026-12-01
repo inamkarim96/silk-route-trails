@@ -340,12 +340,22 @@ router.get('/media', authenticate, requireRole('super_admin', 'admin'), async (r
 // of truth for both the image and its media-library details.
 router.get('/media/:id/image', async (req, res, next) => {
   try {
-    const item = await Media.findById(req.params.id).select('+imageData mimeType filename').lean();
+    // Do not use .lean() here: lean documents return the image as a BSON
+    // Binary, which Express would JSON-serialize into a base64 string instead
+    // of sending real image bytes. A hydrated document gives a Node Buffer.
+    const item = await Media.findById(req.params.id).select('+imageData mimeType filename');
     if (!item) return res.status(404).json({ success: false, message: 'Image not found.' });
     if (item.imageData) {
-      res.set('Content-Type', item.mimeType);
+      const raw = item.imageData;
+      const buffer = Buffer.isBuffer(raw)
+        ? raw
+        : raw.value
+        ? Buffer.from(raw.value(true))
+        : Buffer.from(raw.buffer, raw.byteOffset || 0, raw.byteLength ?? raw.position ?? raw.buffer.byteLength);
+      res.set('Content-Type', item.mimeType || 'image/jpeg');
       res.set('Cache-Control', 'public, max-age=31536000, immutable');
-      return res.send(item.imageData);
+      res.set('Content-Length', String(buffer.length));
+      return res.end(buffer);
     }
 
     // Continue serving older media uploads from disk while they are migrated.

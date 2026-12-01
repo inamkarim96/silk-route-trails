@@ -18,9 +18,9 @@ function getJwtSecret() {
 }
 
 function extractToken(req) {
-  if (req.cookies && req.cookies.srt_token) return req.cookies.srt_token;
   const authHeader = req.headers.authorization || '';
   if (authHeader.startsWith('Bearer ')) return authHeader.slice(7).trim();
+  if (req.cookies && req.cookies.srt_token) return req.cookies.srt_token;
   return null;
 }
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CompanySettings } from "@/lib/types";
 import NewsletterForm from "@/components/NewsletterForm";
+import { mediaUrl } from "@/lib/media";
 
 export default function Footer({ settings }: { settings?: CompanySettings }) {
   const s = settings;
@@ -36,7 +37,7 @@ export default function Footer({ settings }: { settings?: CompanySettings }) {
             <div className="flex items-center gap-2.5">
               {s?.logoUrl ? (
                 <img
-                  src={s.logoUrl}
+                  src={mediaUrl(s.logoUrl)}
                   alt={`${s?.companyName || "Silk Route Trails"} logo`}
                   className="h-14 w-auto max-w-[190px] object-contain rounded-md"
                 />
@@ -128,7 +129,19 @@ export default function Footer({ settings }: { settings?: CompanySettings }) {
             <div className="space-y-3 text-white/75 text-sm">
               {s?.phone && <div className="flex items-start gap-2"><span>📞</span><span>{s.phone}</span></div>}
               {s?.email && <div className="flex items-start gap-2"><span>📧</span><a href={`mailto:${s.email}`} className="hover:underline">{s.email}</a></div>}
-              {s?.officeAddress && <div className="flex items-start gap-2"><span>{s.officeAddress}</span></div>}
+              {s?.officeAddress && (
+                <div className="flex items-start gap-2">
+                  <span>📍</span>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.officeAddress)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:underline"
+                  >
+                    {s.officeAddress}
+                  </a>
+                </div>
+              )}
               <div className="pt-2 text-xs text-white/50">
                 Government of Pakistan License #DTS-1482
               </div>

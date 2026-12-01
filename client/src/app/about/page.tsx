@@ -1,4 +1,5 @@
 import { API_BASE } from "@/lib/serverApi";
+import { mediaUrl } from "@/lib/media";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "About Us" };
@@ -63,7 +64,7 @@ export default async function AboutPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {about.images.map((src: string, i: number) => (
                       <figure key={i} className="rounded-2xl overflow-hidden border border-gray-100 bg-white shadow-sm">
-                        <img src={src} alt={about.imageCaptions?.[i] || `${about.companyName} photo ${i + 1}`} className="w-full h-56 object-cover" loading="lazy" />
+                        <img src={mediaUrl(src)} alt={about.imageCaptions?.[i] || `${about.companyName} photo ${i + 1}`} className="w-full h-56 object-cover" loading="lazy" />
                         {about.imageCaptions?.[i] && (
                           <figcaption className="px-4 py-2.5 text-xs text-gray-500 italic">{about.imageCaptions[i]}</figcaption>
                         )}

@@ -1,4 +1,5 @@
 import { API_BASE } from "@/lib/serverApi";
+import { mediaUrl } from "@/lib/media";
 import Link from "next/link";
 import TourCard from "@/components/TourCard";
 import type { Metadata } from "next";
@@ -41,7 +42,7 @@ export default async function DestinationDetailPage({ params }: { params: Promis
     <>
       <section className="relative h-[45vh] min-h-[360px] overflow-hidden bg-gray-900">
         {dest.featuredImage ? (
-          <img src={dest.featuredImage} alt={dest.name} className="w-full h-full object-cover opacity-75" />
+          <img src={mediaUrl(dest.featuredImage)} alt={dest.name} className="w-full h-full object-cover opacity-75" />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-[#1a3a5c] to-[#2a7a8c]" />
         )}
@@ -88,7 +89,7 @@ export default async function DestinationDetailPage({ params }: { params: Promis
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {dest.gallery.map((src: string, i: number) => (
                   <figure key={i} className="rounded-2xl overflow-hidden border border-gray-100 bg-white shadow-sm">
-                    <img src={src} alt={dest.galleryCaptions?.[i] || `${dest.name} photo ${i + 1}`} className="w-full h-52 object-cover" loading="lazy" />
+                    <img src={mediaUrl(src)} alt={dest.galleryCaptions?.[i] || `${dest.name} photo ${i + 1}`} className="w-full h-52 object-cover" loading="lazy" />
                     {dest.galleryCaptions?.[i] && (
                       <figcaption className="px-4 py-2.5 text-xs text-gray-500 italic">{dest.galleryCaptions[i]}</figcaption>
                     )}

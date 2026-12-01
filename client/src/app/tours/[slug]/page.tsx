@@ -1,4 +1,5 @@
 import { API_BASE } from "@/lib/serverApi";
+import { mediaUrl } from "@/lib/media";
 import Link from "next/link";
 import type { Metadata } from "next";
 
@@ -41,7 +42,7 @@ export default async function TourDetailPage({ params }: { params: Promise<{ slu
       {/* Header Banner */}
       <section className="relative h-[45vh] min-h-[360px] overflow-hidden bg-gray-900">
         {tour.mainImage ? (
-          <img src={tour.mainImage} alt={tour.title} className="w-full h-full object-cover opacity-75" />
+          <img src={mediaUrl(tour.mainImage)} alt={tour.title} className="w-full h-full object-cover opacity-75" />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-[#1a3a5c] to-[#2a7a8c]" />
         )}
@@ -104,7 +105,7 @@ export default async function TourDetailPage({ params }: { params: Promise<{ slu
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {tour.additionalImages.map((src: string, i: number) => (
                       <figure key={i} className="rounded-2xl overflow-hidden border border-gray-100 bg-white shadow-sm">
-                        <img src={src} alt={tour.additionalImageCaptions?.[i] || `${tour.title} photo ${i + 1}`} className="w-full h-52 object-cover" loading="lazy" />
+                        <img src={mediaUrl(src)} alt={tour.additionalImageCaptions?.[i] || `${tour.title} photo ${i + 1}`} className="w-full h-52 object-cover" loading="lazy" />
                         {tour.additionalImageCaptions?.[i] && (
                           <figcaption className="px-4 py-2.5 text-xs text-gray-500 italic">{tour.additionalImageCaptions[i]}</figcaption>
                         )}

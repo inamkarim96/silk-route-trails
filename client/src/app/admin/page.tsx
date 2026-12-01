@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { apiFetch, getUser, getToken, clearAuth, formatDate } from "@/lib/api";
+import { mediaUrl } from "@/lib/media";
 
 const toLines = (v: any) => (Array.isArray(v) ? v.join("\n") : v || "");
 const fromLines = (v: string) =>
@@ -266,8 +267,9 @@ export default function AdminDashboard() {
       setRecentRequests(res.recentRequests || []);
       setRecentInquiries(res.recentInquiries || []);
       setNotifications(res.unreadNotifications || []);
-    } catch (e) {
-      console.error(e);
+    } catch (e: any) {
+      if (e?.isAuthError) return;
+      flash(e?.message || "Failed to load dashboard overview.");
     }
   };
 
@@ -346,23 +348,28 @@ export default function AdminDashboard() {
     setSettings(res.data || {});
   };
 
-  const switchTab = (tab: string) => {
+  const switchTab = async (tab: string) => {
     setActiveTab(tab);
-    if (tab === "overview") loadOverview();
-    else if (tab === "requests") loadRequests();
-    else if (tab === "destinations") loadDestinations();
-    else if (tab === "packages") loadPackages();
-    else if (tab === "services") loadServices();
-    else if (tab === "blog") loadBlog();
-    else if (tab === "gallery") loadGallery();
-    else if (tab === "faqs") loadFaqs();
-    else if (tab === "homepage") loadHomepage();
-    else if (tab === "about") loadAbout();
-    else if (tab === "inquiries") loadInquiries();
-    else if (tab === "users") loadUsers();
-    else if (tab === "reviews") loadReviews();
-    else if (tab === "media") loadMedia();
-    else if (tab === "settings") loadSettings();
+    try {
+      if (tab === "overview") await loadOverview();
+      else if (tab === "requests") await loadRequests();
+      else if (tab === "destinations") await loadDestinations();
+      else if (tab === "packages") await loadPackages();
+      else if (tab === "services") await loadServices();
+      else if (tab === "blog") await loadBlog();
+      else if (tab === "gallery") await loadGallery();
+      else if (tab === "faqs") await loadFaqs();
+      else if (tab === "homepage") await loadHomepage();
+      else if (tab === "about") await loadAbout();
+      else if (tab === "inquiries") await loadInquiries();
+      else if (tab === "users") await loadUsers();
+      else if (tab === "reviews") await loadReviews();
+      else if (tab === "media") await loadMedia();
+      else if (tab === "settings") await loadSettings();
+    } catch (e: any) {
+      if (e?.isAuthError) return;
+      flash(e?.message || "Failed to load tab data.");
+    }
   };
 
   // ---------------- Destinations ----------------
@@ -693,7 +700,8 @@ export default function AdminDashboard() {
   const saveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await apiFetch("/admin/settings", { method: "PUT", body: JSON.stringify(settings) });
+      const res = await apiFetch<{ data: any }>("/admin/settings", { method: "PUT", body: JSON.stringify(settings) });
+      if (res?.data) setSettings(res.data);
       setSettingsMsg("✓ Settings saved live!");
       setTimeout(() => setSettingsMsg(""), 3000);
     } catch (err: any) {
@@ -1316,7 +1324,7 @@ export default function AdminDashboard() {
                     {g.mediaType === "video" ? (
                       <div className="w-full h-32 rounded-lg bg-slate-900 text-white flex items-center justify-center text-3xl">▶</div>
                     ) : (
-                      <img src={g.url} alt={g.caption || g.title} className="w-full h-32 object-cover rounded-lg" />
+                      <img src={mediaUrl(g.url)} alt={g.caption || g.title} className="w-full h-32 object-cover rounded-lg" />
                     )}
                     <div className="text-xs font-semibold text-[#1a3a5c] truncate mt-2">{g.title}</div>
                     {g.caption && <div className="text-[11px] text-gray-500 truncate">{g.caption}</div>}
@@ -1616,7 +1624,7 @@ export default function AdminDashboard() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {media.map((m) => (
                   <div key={m._id} className="border border-gray-100 rounded-xl overflow-hidden p-2 space-y-2">
-                    <img src={m.url} alt={m.altText || "Upload"} className="w-full h-32 object-cover rounded-lg" />
+                    <img src={mediaUrl(m.url)} alt={m.altText || "Upload"} className="w-full h-32 object-cover rounded-lg" />
                     <div className="text-xs text-gray-500 truncate">{m.originalName || m.filename}</div>
                     <input
                       value={m.altText || ""}
@@ -1651,7 +1659,7 @@ export default function AdminDashboard() {
                 <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 border border-gray-200 rounded-xl bg-[#faf8f4]">
                   <div className="w-24 h-24 rounded-xl border border-gray-200 bg-white flex items-center justify-center overflow-hidden shrink-0">
                     {settings.logoUrl ? (
-                      <img src={settings.logoUrl} alt="Company logo preview" className="w-full h-full object-contain p-2" />
+                      <img src={mediaUrl(settings.logoUrl)} alt="Company logo preview" className="w-full h-full object-contain p-2" />
                     ) : (
                       <span className="text-3xl">🏔</span>
                     )}
@@ -1712,6 +1720,18 @@ export default function AdminDashboard() {
               <div>
                 <label className={label}>Office Address</label>
                 <input value={settings.officeAddress || ""} onChange={(e) => setSettings({ ...settings, officeAddress: e.target.value })} className={input} />
+                <p className="mt-1 text-[11px] text-gray-500">
+                  The Contact page map and Open in Maps link automatically update from this address.
+                </p>
+              </div>
+              <div>
+                <label className={label}>Google Maps Embed URL (optional override)</label>
+                <input
+                  value={settings.googleMapsEmbedUrl || ""}
+                  onChange={(e) => setSettings({ ...settings, googleMapsEmbedUrl: e.target.value })}
+                  className={input}
+                  placeholder="Leave blank to auto-generate from Office Address"
+                />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
