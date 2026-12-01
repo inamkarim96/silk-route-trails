@@ -8,11 +8,6 @@ export default function Footer({ settings }: { settings?: CompanySettings }) {
   const instagramUrl = s?.socialLinks?.instagram || "https://www.instagram.com/silk_route_trails_pakistan?fqnt=MTZpMmYyNGdqOXhn";
   const facebookUrl = s?.socialLinks?.facebook || "https://www.facebook.com/share/1DDE78zP9u/";
   const whatsappDigits = String(s?.whatsapp || "").replace(/[^0-9]/g, "");
-  const whatsappLabel = s?.whatsapp
-    ? String(s.whatsapp).trim().startsWith("+")
-      ? String(s.whatsapp).trim()
-      : `+${whatsappDigits}`
-    : "";
 
   return (
     <footer className="bg-[#0b1e36] text-white pt-16 pb-20 md:pb-12 border-t border-white/10">
@@ -96,6 +91,19 @@ export default function Footer({ settings }: { settings?: CompanySettings }) {
                   </svg>
                 </a>
               )}
+              {whatsappDigits && (
+                <a
+                  href={`https://wa.me/${whatsappDigits}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center hover:bg-[#d4a017] hover:text-[#0b1e36] transition-all"
+                  aria-label="WhatsApp"
+                >
+                  <svg viewBox="0 0 24 24" className="w-[18px] h-[18px] fill-current" aria-hidden="true">
+                    <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.06c-.24.68-1.4 1.3-1.93 1.35-.5.05-.98.24-3.36-.7-2.86-1.13-4.68-4.05-4.82-4.24-.14-.19-1.15-1.53-1.15-2.92 0-1.39.73-2.07 1-2.36.26-.28.57-.35.76-.35.19 0 .38 0 .55.01.18.01.41-.07.64.49.24.57.81 1.98.88 2.12.07.14.12.3.02.49-.09.19-.14.3-.28.47-.14.16-.3.36-.42.48-.14.14-.29.29-.12.57.17.28.75 1.24 1.61 2.01 1.11.99 2.04 1.3 2.33 1.44.29.14.46.12.63-.07.17-.19.73-.85.92-1.14.19-.29.38-.24.64-.14.26.09 1.65.78 1.93.92.29.14.48.21.55.33.07.12.07.68-.17 1.35z" />
+                  </svg>
+                </a>
+              )}
             </div>
           </div>
 
@@ -134,19 +142,6 @@ export default function Footer({ settings }: { settings?: CompanySettings }) {
             </h4>
             <div className="space-y-3 text-white/75 text-sm">
               {s?.phone && <div className="flex items-start gap-2"><span>📞</span><span>{s.phone}</span></div>}
-              {s?.whatsapp && whatsappDigits && (
-                <div className="flex items-start gap-2">
-                  <span>💬</span>
-                  <a
-                    href={`https://wa.me/${whatsappDigits}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:underline"
-                  >
-                    WhatsApp: {whatsappLabel}
-                  </a>
-                </div>
-              )}
               {s?.email && <div className="flex items-start gap-2"><span>📧</span><a href={`mailto:${s.email}`} className="hover:underline">{s.email}</a></div>}
               {s?.officeAddress && (
                 <div className="flex items-start gap-2">

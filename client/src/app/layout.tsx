@@ -3,7 +3,6 @@ import "./globals.css";
 import Navbar from "@/components/Navbar";
 import BottomNav from "@/components/BottomNav";
 import Footer from "@/components/Footer";
-import WhatsAppFloat from "@/components/WhatsAppFloat";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import { API_BASE } from "@/lib/serverApi";
 
@@ -63,7 +62,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {children}
         </main>
         <Footer settings={settings} />
-        <WhatsAppFloat whatsapp={settings?.whatsapp} />
         <BottomNav />
         <ServiceWorkerRegister />
       </body>

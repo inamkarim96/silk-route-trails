@@ -41,9 +41,6 @@ export default function Navbar({ settings }: { settings?: any }) {
     setMenuOpen(false);
   }, [pathname]);
 
-  const whatsappNumber = settings?.whatsapp || "923001234567";
-  const whatsappLink = `https://wa.me/${whatsappNumber}?text=Hi! I am interested in planning a trip with Silk Route Trails.`;
-
   const dashboardLink = user ? (user.roleName === "customer" ? "/customer" : "/admin") : null;
 
   return (
@@ -100,16 +97,6 @@ export default function Navbar({ settings }: { settings?: any }) {
 
           {/* Right: Action Buttons (desktop) */}
           <div className="hidden lg:flex items-center gap-3">
-            <a
-              href={whatsappLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 bg-emerald-600/90 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm transition-all hover:scale-105"
-            >
-              <span>💬</span>
-              <span>WhatsApp</span>
-            </a>
-
             {user ? (
               <div className="flex items-center gap-2 pl-2 border-l border-white/20">
                 <Link
@@ -137,17 +124,8 @@ export default function Navbar({ settings }: { settings?: any }) {
             )}
           </div>
 
-          {/* Mobile: WhatsApp + Hamburger (right side on mobile) */}
+          {/* Mobile: Hamburger menu */}
           <div className="flex items-center gap-2 lg:hidden">
-            <a
-              href={whatsappLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-emerald-400 p-2 text-xl"
-              aria-label="WhatsApp"
-            >
-              💬
-            </a>
             <button
               onClick={() => setMenuOpen(!menuOpen)}
               className="text-white p-2 rounded-lg bg-white/10 focus:outline-none"
@@ -248,16 +226,6 @@ export default function Navbar({ settings }: { settings?: any }) {
             </div>
 
             <div className="pt-6 border-t border-white/10 space-y-3">
-              <a
-                href={whatsappLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full flex items-center justify-center gap-2 bg-emerald-600 text-white py-3 rounded-xl text-base font-bold shadow-md"
-              >
-                <span>💬</span>
-                <span>Chat on WhatsApp</span>
-              </a>
-
               {user && (
                 <button
                   onClick={() => {
