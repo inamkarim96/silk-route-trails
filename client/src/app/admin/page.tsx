@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { apiFetch, getUser, getToken, clearAuth, formatDate } from "@/lib/api";
-import { mediaUrl } from "@/lib/media";
+import { mediaUrl, prepareImageForUpload } from "@/lib/media";
 
 const toLines = (v: any) => (Array.isArray(v) ? v.join("\n") : v || "");
 const fromLines = (v: string) =>
@@ -42,7 +42,10 @@ function AdminImageInput({
     setError("");
     try {
       const urls: string[] = [];
-      for (const file of selectedFiles) {
+      for (const rawFile of selectedFiles) {
+        const file = await prepareImageForUpload(rawFile, {
+          maxDimension: folder === "branding" ? 600 : 1920,
+        });
         const form = new FormData();
         form.append("file", file);
         form.append("folder", folder);
@@ -78,7 +81,7 @@ function AdminImageInput({
         <button type="button" onClick={() => void uploadFiles()} disabled={uploading || selectedFiles.length === 0} className="btn-primary !text-xs !py-2 !px-3 disabled:opacity-50">
           {uploading ? "Uploading…" : multiple ? "Upload image(s)" : "Upload image"}
         </button>
-        <span className="text-xs text-gray-500">JPEG, PNG, WebP, or GIF (max 5 MB each)</span>
+        <span className="text-xs text-gray-500">JPEG, PNG, WebP, or GIF (auto-optimized before upload)</span>
       </div>
       {error && <p className="text-xs text-rose-600">{error}</p>}
     </div>
@@ -233,6 +236,7 @@ export default function AdminDashboard() {
   const [users, setUsers] = useState<any[]>([]);
   const [userForm, setUserForm] = useState<any>({ fullName: "", email: "", password: "" });
   const [media, setMedia] = useState<any[]>([]);
+  const [mediaStorageProvider, setMediaStorageProvider] = useState<string>("mongodb");
   const [mediaForm, setMediaForm] = useState<any>({ folder: "general", altText: "", caption: "" });
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [settings, setSettings] = useState<any>({});
@@ -341,6 +345,7 @@ export default function AdminDashboard() {
   const loadMedia = async () => {
     const res = await apiFetch("/media");
     setMedia(res.data || []);
+    if (res.storageProvider) setMediaStorageProvider(res.storageProvider);
   };
 
   const loadSettings = async () => {
@@ -637,8 +642,11 @@ export default function AdminDashboard() {
     e.preventDefault();
     if (!mediaFile) return alert("Choose an image file first.");
     try {
+      const optimized = await prepareImageForUpload(mediaFile, {
+        maxDimension: mediaForm.folder === "branding" ? 600 : 1920,
+      });
       const fd = new FormData();
-      fd.append("file", mediaFile);
+      fd.append("file", optimized);
       fd.append("folder", mediaForm.folder || "general");
       fd.append("altText", mediaForm.altText || "");
       fd.append("caption", mediaForm.caption || "");
@@ -684,8 +692,9 @@ export default function AdminDashboard() {
   const uploadLogo = async (file: File) => {
     setLogoUploading(true);
     try {
+      const optimized = await prepareImageForUpload(file, { maxDimension: 600, maxBytes: 350 * 1024 });
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("file", optimized);
       fd.append("folder", "branding");
       fd.append("altText", `${settings.companyName || "Company"} logo`);
       const res = await apiFetch("/media/upload", { method: "POST", body: fd });
@@ -1607,7 +1616,12 @@ export default function AdminDashboard() {
         {activeTab === "media" && (
           <div className="space-y-8">
             <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-              <h3 className="font-serif font-bold text-lg text-[#1a3a5c] mb-4">Upload Image</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h3 className="font-serif font-bold text-lg text-[#1a3a5c]">Upload Image</h3>
+                <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-full ${mediaStorageProvider === "cloudinary" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>
+                  Storage: {mediaStorageProvider === "cloudinary" ? "Cloudinary CDN" : "MongoDB Atlas"}
+                </span>
+              </div>
               <form onSubmit={uploadMedia} className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                 <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => setMediaFile(e.target.files?.[0] || null)} className="sm:col-span-2 text-sm" />
                 <input value={mediaForm.folder} onChange={(e) => setMediaForm({ ...mediaForm, folder: e.target.value })} placeholder="Folder" className={input} />

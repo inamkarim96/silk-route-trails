@@ -4,11 +4,12 @@ const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
 const { Destination, TourPackage, Service } = require('../models/CatalogModels');
-const { BlogCategory, BlogPost, GalleryItem, Review, Faq, Media, HomepageSection, AboutContent } = require('../models/CmsModels');
+const { BlogCategory, BlogPost, GalleryItem, Review, Faq, Media, HomepageSection, AboutContent, CompanySettings } = require('../models/CmsModels');
 const { ContactInquiry, Notification } = require('../models/OperationsModels');
 const { authenticate, optionalAuth, requireRole } = require('../middleware/auth');
 const { toSlug, isValidObjectId } = require('../middleware/security');
 const { notifyAdmins } = require('../services/notificationService');
+const { isCloudinaryConfigured, uploadToCloudinary, deleteFromCloudinary } = require('../services/cloudinaryService');
 
 const router = express.Router();
 
@@ -318,7 +319,7 @@ if (!process.env.VERCEL && !fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { 
 const ALLOWED_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 10 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     if (!ALLOWED_MIMES.includes(file.mimetype)) {
       return cb(new Error('Only JPEG, PNG, WebP, and GIF images are allowed.'));
@@ -330,7 +331,11 @@ const upload = multer({
 router.get('/media', authenticate, requireRole('super_admin', 'admin'), async (req, res, next) => {
   try {
     const items = await Media.find({}).select('-imageData').sort({ createdAt: -1 }).lean();
-    res.json({ success: true, data: items });
+    res.json({
+      success: true,
+      data: items,
+      storageProvider: isCloudinaryConfigured() ? 'cloudinary' : 'mongodb',
+    });
   } catch (err) {
     next(err);
   }
@@ -390,20 +395,37 @@ router.post('/media/upload', authenticate, requireRole('super_admin', 'admin'), 
     const duplicate = await Media.findOne({ sha256Hash }).lean();
 
     const ext = path.extname(req.file.originalname).toLowerCase();
+    const generatedFilename = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}${ext}`;
+    const folder = req.body.folder || 'general';
+    const useCloudinary = isCloudinaryConfigured();
+
+    let cloudResult = null;
+    if (useCloudinary) {
+      cloudResult = await uploadToCloudinary(fileBuf, {
+        folder,
+        mimeType: req.file.mimetype,
+        filename: generatedFilename,
+      });
+    }
+
     const item = new Media({
-      filename: `${Date.now()}-${crypto.randomBytes(4).toString('hex')}${ext}`,
+      filename: generatedFilename,
       originalName: req.file.originalname,
-      url: '',
+      url: cloudResult ? cloudResult.url : '',
       mimeType: req.file.mimetype,
-      size: req.file.size,
-      imageData: fileBuf,
-      folder: req.body.folder || 'general',
+      size: cloudResult?.bytes || req.file.size,
+      ...(cloudResult ? {} : { imageData: fileBuf }),
+      storageProvider: cloudResult ? 'cloudinary' : 'mongodb',
+      cloudinaryPublicId: cloudResult?.publicId || '',
+      folder,
       altText: req.body.altText || '',
       caption: req.body.caption || '',
       sha256Hash,
       uploadedBy: req.user.id,
     });
-    item.url = `/api/media/${item._id}/image`;
+    if (!cloudResult) {
+      item.url = `/api/media/${item._id}/image`;
+    }
     await item.save();
     const responseItem = item.toObject();
     delete responseItem.imageData;
@@ -415,8 +437,8 @@ router.post('/media/upload', authenticate, requireRole('super_admin', 'admin'), 
 
 router.get('/media/unused', authenticate, requireRole('super_admin', 'admin'), async (req, res, next) => {
   try {
-    const [allMedia, dests, pkgs, services, posts, sections, galleryItems, aboutPages] = await Promise.all([
-      Media.find({}).lean(),
+    const [allMedia, dests, pkgs, services, posts, sections, galleryItems, aboutPages, settingsList] = await Promise.all([
+      Media.find({}).select('-imageData').lean(),
       Destination.find({ deletedAt: null }).select('featuredImage gallery').lean(),
       TourPackage.find({ deletedAt: null }).select('mainImage additionalImages').lean(),
       Service.find({ deletedAt: null }).select('image').lean(),
@@ -424,6 +446,7 @@ router.get('/media/unused', authenticate, requireRole('super_admin', 'admin'), a
       HomepageSection.find({}).select('imageUrl').lean(),
       GalleryItem.find({}).select('url thumbnailUrl').lean(),
       AboutContent.find({}).select('images').lean(),
+      CompanySettings.find({}).select('logoUrl branding').lean(),
     ]);
     const usedUrls = new Set();
     dests.forEach((d) => { if (d.featuredImage) usedUrls.add(d.featuredImage); (d.gallery || []).forEach((g) => usedUrls.add(g)); });
@@ -433,6 +456,11 @@ router.get('/media/unused', authenticate, requireRole('super_admin', 'admin'), a
     sections.forEach((s) => { if (s.imageUrl) usedUrls.add(s.imageUrl); });
     galleryItems.forEach((g) => { if (g.url) usedUrls.add(g.url); if (g.thumbnailUrl) usedUrls.add(g.thumbnailUrl); });
     aboutPages.forEach((a) => (a.images || []).forEach((imageUrl) => usedUrls.add(imageUrl)));
+    settingsList.forEach((st) => {
+      if (st.logoUrl) usedUrls.add(st.logoUrl);
+      if (st.branding?.faviconUrl) usedUrls.add(st.branding.faviconUrl);
+      if (st.branding?.defaultBannerUrl) usedUrls.add(st.branding.defaultBannerUrl);
+    });
 
     const unused = allMedia.filter((m) => !usedUrls.has(m.url));
     res.json({ success: true, data: unused });
@@ -446,7 +474,7 @@ router.delete('/media/:id', authenticate, requireRole('super_admin', 'admin'), a
     const media = await Media.findById(req.params.id);
     if (!media) return res.status(404).json({ success: false, message: 'Media not found.' });
 
-    const [usedInDest, usedInPkg, usedInService, usedInBlog, usedInHp, usedInGallery, usedInAbout] = await Promise.all([
+    const [usedInDest, usedInPkg, usedInService, usedInBlog, usedInHp, usedInGallery, usedInAbout, usedInSettings] = await Promise.all([
       Destination.countDocuments({ deletedAt: null, $or: [{ featuredImage: media.url }, { gallery: media.url }] }),
       TourPackage.countDocuments({ deletedAt: null, $or: [{ mainImage: media.url }, { additionalImages: media.url }] }),
       Service.countDocuments({ deletedAt: null, image: media.url }),
@@ -454,15 +482,25 @@ router.delete('/media/:id', authenticate, requireRole('super_admin', 'admin'), a
       HomepageSection.countDocuments({ imageUrl: media.url }),
       GalleryItem.countDocuments({ $or: [{ url: media.url }, { thumbnailUrl: media.url }] }),
       AboutContent.countDocuments({ images: media.url }),
+      CompanySettings.countDocuments({
+        $or: [
+          { logoUrl: media.url },
+          { 'branding.faviconUrl': media.url },
+          { 'branding.defaultBannerUrl': media.url },
+        ],
+      }),
     ]);
 
-    if (usedInDest + usedInPkg + usedInService + usedInBlog + usedInHp + usedInGallery + usedInAbout > 0) {
+    if (usedInDest + usedInPkg + usedInService + usedInBlog + usedInHp + usedInGallery + usedInAbout + usedInSettings > 0) {
       return res.status(409).json({
         success: false,
         message: 'Cannot delete media: it is currently referenced by published or active content.',
       });
     }
 
+    if (media.cloudinaryPublicId) {
+      await deleteFromCloudinary(media.cloudinaryPublicId).catch(() => {});
+    }
     await Media.findByIdAndDelete(req.params.id);
     const filePath = path.join(uploadDir, media.filename);
     if (fs.existsSync(filePath)) fs.unlinkSync(filePath);

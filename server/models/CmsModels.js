@@ -177,6 +177,8 @@ const MediaSchema = new mongoose.Schema({
   mimeType: { type: String, required: true },
   size: { type: Number, required: true },
   imageData: { type: Buffer, select: false },
+  storageProvider: { type: String, enum: ['mongodb', 'cloudinary', 'local'], default: 'mongodb' },
+  cloudinaryPublicId: { type: String, default: '' },
   folder: { type: String, default: 'general' },
   altText: { type: String, default: '' },
   caption: { type: String, default: '' },
