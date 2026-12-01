@@ -8,7 +8,7 @@ export default function WhatsAppFloat({ whatsapp }: { whatsapp?: string }) {
 
   return (
     <div
-      className="fixed bottom-6 right-6 z-50 flex items-center gap-3"
+      className="fixed bottom-20 right-4 z-50 flex items-center gap-3 md:bottom-6 md:right-6"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
