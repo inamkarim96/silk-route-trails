@@ -282,6 +282,8 @@ export default function AdminDashboard() {
   const [mediaMigrating, setMediaMigrating] = useState(false);
   const [mediaForm, setMediaForm] = useState<any>({ folder: "general", altText: "", caption: "" });
   const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [mediaUploading, setMediaUploading] = useState(false);
+  const [mediaUploadError, setMediaUploadError] = useState("");
   const [settings, setSettings] = useState<any>({});
   const [settingsMsg, setSettingsMsg] = useState("");
   const [logoUploading, setLogoUploading] = useState(false);
@@ -698,7 +700,9 @@ export default function AdminDashboard() {
   // ---------------- Media ----------------
   const uploadMedia = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!mediaFile) return alert("Choose an image file first.");
+    if (!mediaFile || mediaUploading) return;
+    setMediaUploading(true);
+    setMediaUploadError("");
     try {
       const optimized = await prepareImageForUpload(mediaFile, {
         maxDimension: mediaForm.folder === "branding" ? 600 : 1920,
@@ -714,7 +718,9 @@ export default function AdminDashboard() {
       await loadMedia();
       flash(result.cloudinaryWarning ? result.cloudinaryWarning : "Image uploaded to Cloudinary.");
     } catch (err: any) {
-      alert(err.message || "Upload failed");
+      setMediaUploadError(err.message || "Upload failed. Please try again.");
+    } finally {
+      setMediaUploading(false);
     }
   };
 
@@ -1700,14 +1706,17 @@ export default function AdminDashboard() {
                 </span>
               </div>
               <form onSubmit={uploadMedia} className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => setMediaFile(e.target.files?.[0] || null)} className="sm:col-span-2 text-sm" />
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={mediaUploading} onChange={(e) => { setMediaFile(e.target.files?.[0] || null); setMediaUploadError(""); }} className="sm:col-span-2 text-sm" />
                 <input value={mediaForm.folder} onChange={(e) => setMediaForm({ ...mediaForm, folder: e.target.value })} placeholder="Folder" className={input} />
                 <input value={mediaForm.altText} onChange={(e) => setMediaForm({ ...mediaForm, altText: e.target.value })} placeholder="Alt text" className={input} />
                 <input value={mediaForm.caption} onChange={(e) => setMediaForm({ ...mediaForm, caption: e.target.value })} placeholder="Picture caption" className="sm:col-span-3 p-3 border border-gray-200 rounded-xl text-sm w-full" />
                 <div>
-                  <button type="submit" className="btn-primary !text-sm w-full">Upload</button>
+                  <button type="submit" disabled={!mediaFile || mediaUploading} className="btn-primary !text-sm w-full disabled:opacity-50 disabled:cursor-not-allowed">
+                    {mediaUploading ? "Uploading…" : "Upload to Cloudinary"}
+                  </button>
                 </div>
               </form>
+              {mediaUploadError && <p role="alert" className="mt-3 text-sm text-rose-600">{mediaUploadError}</p>}
               <div className="mt-4 pt-4 border-t border-gray-100 flex flex-wrap items-center gap-3">
                 <button
                   type="button"

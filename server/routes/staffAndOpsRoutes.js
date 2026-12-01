@@ -407,11 +407,20 @@ router.post('/media/upload', authenticate, requireRole('super_admin', 'admin'), 
     const ext = path.extname(req.file.originalname).toLowerCase();
     const generatedFilename = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}${ext}`;
     const folder = req.body.folder || 'general';
-    const cloudResult = await uploadToCloudinary(fileBuf, {
-      folder,
-      mimeType: req.file.mimetype,
-      filename: generatedFilename,
-    });
+    let cloudResult;
+    try {
+      cloudResult = await uploadToCloudinary(fileBuf, {
+        folder,
+        mimeType: req.file.mimetype,
+        filename: generatedFilename,
+      });
+    } catch (uploadError) {
+      console.error('Cloudinary image upload failed:', uploadError.message);
+      return res.status(502).json({
+        success: false,
+        message: 'Cloudinary could not upload this image. Check the Cloudinary credentials and try again.',
+      });
+    }
 
     const item = new Media({
       filename: generatedFilename,
