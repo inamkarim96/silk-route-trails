@@ -34,7 +34,15 @@ export default function Footer({ settings }: { settings?: CompanySettings }) {
           {/* Brand Column */}
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-2.5">
-              <span className="text-3xl">🏔</span>
+              {s?.logoUrl ? (
+                <img
+                  src={s.logoUrl}
+                  alt={`${s?.companyName || "Silk Route Trails"} logo`}
+                  className="h-14 w-auto max-w-[190px] object-contain rounded-md"
+                />
+              ) : (
+                <span className="text-3xl">🏔</span>
+              )}
               <div>
                 <span className="font-serif font-extrabold text-2xl block text-white">
                   {s?.companyName || "Silk Route Trails"}

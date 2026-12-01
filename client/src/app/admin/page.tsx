@@ -236,6 +236,7 @@ export default function AdminDashboard() {
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [settings, setSettings] = useState<any>({});
   const [settingsMsg, setSettingsMsg] = useState("");
+  const [logoUploading, setLogoUploading] = useState(false);
 
   useEffect(() => {
     const u = getUser();
@@ -671,6 +672,22 @@ export default function AdminDashboard() {
   const updateRequestStatus = async (id: string, status: string) => {
     await apiFetch(`/custom-trip-requests/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
     loadRequests();
+  };
+
+  const uploadLogo = async (file: File) => {
+    setLogoUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("folder", "branding");
+      fd.append("altText", `${settings.companyName || "Company"} logo`);
+      const res = await apiFetch("/media/upload", { method: "POST", body: fd });
+      setSettings((prev: any) => ({ ...prev, logoUrl: res.data.url }));
+      flash("Logo uploaded. Click Save All Settings to publish it.");
+    } catch (err: any) {
+      alert(err.message || "Logo upload failed. You can paste an image URL instead.");
+    }
+    setLogoUploading(false);
   };
 
   const saveSettings = async (e: React.FormEvent) => {
@@ -1629,6 +1646,47 @@ export default function AdminDashboard() {
           <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm max-w-3xl">
             <h3 className="font-serif font-bold text-lg text-[#1a3a5c] mb-4">Company & Platform Settings</h3>
             <form onSubmit={saveSettings} className="space-y-4">
+              <div>
+                <label className={label}>Company Logo</label>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 border border-gray-200 rounded-xl bg-[#faf8f4]">
+                  <div className="w-24 h-24 rounded-xl border border-gray-200 bg-white flex items-center justify-center overflow-hidden shrink-0">
+                    {settings.logoUrl ? (
+                      <img src={settings.logoUrl} alt="Company logo preview" className="w-full h-full object-contain p-2" />
+                    ) : (
+                      <span className="text-3xl">🏔</span>
+                    )}
+                  </div>
+                  <div className="flex-1 space-y-2 min-w-0">
+                    <input
+                      value={settings.logoUrl || ""}
+                      onChange={(e) => setSettings({ ...settings, logoUrl: e.target.value })}
+                      placeholder="Logo image URL (https://... or /uploads/...)"
+                      className={input}
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className={`btn-blue !text-xs !py-2 !px-3 cursor-pointer ${logoUploading ? "opacity-60 pointer-events-none" : ""}`}>
+                        {logoUploading ? "Uploading…" : "Upload Logo"}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) uploadLogo(file);
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                      {settings.logoUrl && (
+                        <button type="button" onClick={() => setSettings({ ...settings, logoUrl: "" })} className="text-xs font-semibold text-rose-600 hover:underline">
+                          Remove logo
+                        </button>
+                      )}
+                      <span className="text-[11px] text-gray-500">PNG, JPG or WebP. Transparent background recommended.</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
               <div>
                 <label className={label}>Company Name</label>
                 <input value={settings.companyName || ""} onChange={(e) => setSettings({ ...settings, companyName: e.target.value })} className={input} />

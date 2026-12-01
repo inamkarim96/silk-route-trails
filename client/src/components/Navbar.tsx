@@ -51,7 +51,15 @@ export default function Navbar({ settings }: { settings?: any }) {
         <div className="container-main flex items-center justify-between">
           {/* Left: Brand Logo */}
           <Link href="/" className="flex items-center gap-2.5 text-white group">
-            <span className="text-2xl transition-transform group-hover:scale-110 duration-200">🏔</span>
+            {settings?.logoUrl ? (
+              <img
+                src={settings.logoUrl}
+                alt={`${settings?.companyName || "Silk Route Trails"} logo`}
+                className="h-12 w-auto max-w-[180px] object-contain transition-transform group-hover:scale-105 duration-200 rounded-md"
+              />
+            ) : (
+              <span className="text-2xl transition-transform group-hover:scale-110 duration-200">🏔</span>
+            )}
             <div className="leading-none">
               <span className="font-serif font-extrabold text-xl sm:text-2xl tracking-tight block text-white">
                 {settings?.companyName || "Silk Route Trails"}
@@ -162,7 +170,15 @@ export default function Navbar({ settings }: { settings?: any }) {
             <div>
               <div className="flex items-center justify-between pb-5 border-b border-white/10 mb-6">
                 <div className="flex items-center gap-2">
-                  <span className="text-2xl">🏔</span>
+                  {settings?.logoUrl ? (
+                    <img
+                      src={settings.logoUrl}
+                      alt={`${settings?.companyName || "Silk Route Trails"} logo`}
+                      className="h-11 w-auto max-w-[150px] object-contain rounded-md"
+                    />
+                  ) : (
+                    <span className="text-2xl">🏔</span>
+                  )}
                   <div className="leading-none">
                     <span className="font-serif font-bold text-lg block">Silk Route Trails</span>
                     <span className="text-[#d4a017] text-[11px] uppercase tracking-wider">Pakistan</span>
