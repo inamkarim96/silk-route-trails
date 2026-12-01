@@ -6,7 +6,6 @@ const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
 const { sanitizeInput, errorHandler } = require('./middleware/security');
 const { connectDB } = require('./config/db');
-const { seedDatabase } = require('./utils/seed');
 
 const authRoutes = require('./routes/authRoutes');
 const publicCmsRoutes = require('./routes/publicCmsRoutes');
@@ -104,12 +103,12 @@ function createApp() {
     });
   }
 
-  // Vercel runs Express in serverless functions, so connect and seed once per
-  // warm instance before handling API routes. Local startup does this in server.js.
+  // Vercel runs Express in serverless functions, so connect once per warm
+  // instance before handling API routes. Local startup does this in server.js.
   if (process.env.VERCEL) {
     let databaseReady;
     app.use((req, res, next) => {
-      if (!databaseReady) databaseReady = connectDB().then(seedDatabase);
+      if (!databaseReady) databaseReady = connectDB();
       databaseReady
         .then(() => {
           lastDbError = '';

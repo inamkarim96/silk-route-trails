@@ -9,7 +9,7 @@ import { API_BASE } from "@/lib/serverApi";
 async function getSettings() {
   try {
     const res = await fetch(`${API_BASE}/public/settings`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 60, tags: ["company-settings"] },
     });
     if (!res.ok) return null;
     const data = await res.json();

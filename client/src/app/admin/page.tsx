@@ -711,6 +711,11 @@ export default function AdminDashboard() {
     try {
       const res = await apiFetch<{ data: any }>("/admin/settings", { method: "PUT", body: JSON.stringify(settings) });
       if (res?.data) setSettings(res.data);
+      try {
+        await fetch("/api/revalidate", { method: "POST" });
+      } catch {
+        // Non-fatal: pages will still refresh via their normal revalidation window.
+      }
       setSettingsMsg("✓ Settings saved live!");
       setTimeout(() => setSettingsMsg(""), 3000);
     } catch (err: any) {

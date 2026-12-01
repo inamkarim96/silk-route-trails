@@ -5,9 +5,10 @@ import { mediaUrl } from "@/lib/media";
 
 export default function Footer({ settings }: { settings?: CompanySettings }) {
   const s = settings;
-  const instagramUrl = s?.socialLinks?.instagram || "https://www.instagram.com/silk_route_trails_pakistan?fqnt=MTZpMmYyNGdqOXhn";
-  const facebookUrl = s?.socialLinks?.facebook || "https://www.facebook.com/share/1DDE78zP9u/";
+  const instagramUrl = s?.socialLinks?.instagram?.trim() || "";
+  const facebookUrl = s?.socialLinks?.facebook?.trim() || "";
   const whatsappDigits = String(s?.whatsapp || "").replace(/[^0-9]/g, "");
+  const hasSocialLinks = Boolean(facebookUrl || instagramUrl || whatsappDigits);
 
   return (
     <footer className="bg-[#0b1e36] text-white pt-16 pb-20 md:pb-12 border-t border-white/10">
@@ -61,6 +62,7 @@ export default function Footer({ settings }: { settings?: CompanySettings }) {
             </p>
 
             {/* Social Icons */}
+            {hasSocialLinks && (
             <div className="flex gap-2.5 pt-2">
               <span className="text-sm text-white/50 self-center mr-1">Follow:</span>
               {facebookUrl && (
@@ -105,6 +107,7 @@ export default function Footer({ settings }: { settings?: CompanySettings }) {
                 </a>
               )}
             </div>
+            )}
           </div>
 
           {/* Quick Links */}
@@ -158,7 +161,9 @@ export default function Footer({ settings }: { settings?: CompanySettings }) {
               )}
               {(s?.licenseAuthority || s?.licenseNumber) && (
                 <div className="pt-2 text-xs text-white/50">
-                  {s?.licenseAuthority || "Government of Pakistan"} License #{s?.licenseNumber || "DTS-1482"}
+                  {[s?.licenseAuthority, s?.licenseNumber ? `License #${s.licenseNumber}` : ""]
+                    .filter(Boolean)
+                    .join(" ")}
                 </div>
               )}
             </div>

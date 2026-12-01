@@ -1,6 +1,5 @@
 require('dotenv').config();
 const { connectDB } = require('./config/db');
-const { seedDatabase } = require('./utils/seed');
 const { createApp } = require('./app');
 
 const PORT = parseInt(process.env.PORT || '5000', 10);
@@ -8,7 +7,6 @@ const PORT = parseInt(process.env.PORT || '5000', 10);
 async function start() {
   try {
     await connectDB();
-    await seedDatabase();
     const app = createApp();
     app.listen(PORT, () => {
       console.log(`Silk Route Trails Pakistan server running at http://localhost:${PORT}`);

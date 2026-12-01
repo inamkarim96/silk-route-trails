@@ -3,7 +3,7 @@ const assert = require('assert');
 const http = require('http');
 const mongoose = require('mongoose');
 const { connectDB } = require('../config/db');
-const { seedDatabase } = require('../utils/seed');
+const { Destination } = require('../models/CatalogModels');
 const { createApp } = require('../app');
 
 async function request(baseUrl, path, { method = 'GET', body, token } = {}) {
@@ -22,7 +22,15 @@ async function runTests() {
   const testDbUri = process.env.MONGODB_TEST_URI || 'mongodb://127.0.0.1:27017/silk_route_trails_test';
   await connectDB(testDbUri);
   await mongoose.connection.dropDatabase();
-  await seedDatabase();
+  await Destination.create({
+    name: 'Test Destination',
+    slug: 'test-destination',
+    shortDescription: 'Fixture destination created by the API test suite.',
+    detailedDescription: 'Fixture destination created by the API test suite.',
+    isFeatured: true,
+    status: 'published',
+    publishedAt: new Date(),
+  });
 
   const app = createApp();
   const server = http.createServer(app);
@@ -38,8 +46,8 @@ async function runTests() {
 
     const boot = await request(baseUrl, '/public/bootstrap');
     assert.strictEqual(boot.status, 200);
-    assert.ok(boot.data.data.featuredDestinations.length >= 5);
-    assert.ok(boot.data.data.featuredTours.length >= 3);
+    assert.ok(boot.data.data.featuredDestinations.length >= 1);
+    assert.ok(Array.isArray(boot.data.data.featuredTours));
     console.log('✓ Public bootstrap & seeded data verified');
 
     // 2. Auth & RBAC Security Checks
