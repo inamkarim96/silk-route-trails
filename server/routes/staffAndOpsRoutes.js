@@ -393,6 +393,13 @@ router.put('/media/:id', authenticate, requireRole('super_admin', 'admin'), asyn
 router.post('/media/upload', authenticate, requireRole('super_admin', 'admin'), upload.single('file'), async (req, res, next) => {
   try {
     if (!req.file) return res.status(400).json({ success: false, message: 'No image file uploaded.' });
+    if (!isCloudinaryConfigured()) {
+      return res.status(503).json({
+        success: false,
+        message: 'Image uploads are unavailable because Cloudinary is not configured. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET.',
+      });
+    }
+
     const fileBuf = req.file.buffer;
     const sha256Hash = crypto.createHash('sha256').update(fileBuf).digest('hex');
     const duplicate = await Media.findOne({ sha256Hash }).lean();
@@ -400,43 +407,34 @@ router.post('/media/upload', authenticate, requireRole('super_admin', 'admin'), 
     const ext = path.extname(req.file.originalname).toLowerCase();
     const generatedFilename = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}${ext}`;
     const folder = req.body.folder || 'general';
-    const useCloudinary = isCloudinaryConfigured();
-
-    let cloudResult = null;
-    if (useCloudinary) {
-      cloudResult = await uploadToCloudinary(fileBuf, {
-        folder,
-        mimeType: req.file.mimetype,
-        filename: generatedFilename,
-      });
-    }
+    const cloudResult = await uploadToCloudinary(fileBuf, {
+      folder,
+      mimeType: req.file.mimetype,
+      filename: generatedFilename,
+    });
 
     const item = new Media({
       filename: generatedFilename,
       originalName: req.file.originalname,
-      url: cloudResult ? cloudResult.url : '',
+      url: cloudResult.url,
       mimeType: req.file.mimetype,
-      size: cloudResult?.bytes || req.file.size,
-      ...(cloudResult ? {} : { imageData: fileBuf }),
-      storageProvider: cloudResult ? 'cloudinary' : 'mongodb',
-      cloudinaryPublicId: cloudResult?.publicId || '',
+      size: cloudResult.bytes || req.file.size,
+      storageProvider: 'cloudinary',
+      cloudinaryPublicId: cloudResult.publicId,
       folder,
       altText: req.body.altText || '',
       caption: req.body.caption || '',
       sha256Hash,
       uploadedBy: req.user.id,
     });
-    if (!cloudResult) {
-      item.url = `/api/media/${item._id}/image`;
-    }
     await item.save();
     const responseItem = item.toObject();
     delete responseItem.imageData;
     res.status(201).json({
       success: true,
       data: responseItem,
-      storageProvider: cloudResult ? 'cloudinary' : 'mongodb',
-      cloudinaryWarning: cloudResult ? null : 'Cloudinary is not configured. The image was stored in MongoDB.',
+      storageProvider: 'cloudinary',
+      cloudinaryWarning: null,
       duplicateFound: Boolean(duplicate),
       existingDuplicateUrl: duplicate?.url || null,
     });
@@ -463,7 +461,7 @@ async function collectReferencedImageUrls() {
     Service.find({ deletedAt: null }).select('image').lean(),
     BlogPost.find({ deletedAt: null }).select('featuredImage').lean(),
     HomepageSection.find({}).select('imageUrl items').lean(),
-    GalleryItem.find({}).select('url thumbnailUrl').lean(),
+    GalleryItem.find({}).select('url thumbnailUrl mediaType').lean(),
     AboutContent.find({}).select('images teamMembers').lean(),
     CompanySettings.find({}).select('logoUrl branding').lean(),
   ]);
@@ -475,7 +473,7 @@ async function collectReferencedImageUrls() {
   services.forEach((s) => add(s.image));
   posts.forEach((b) => add(b.featuredImage));
   sections.forEach((s) => { add(s.imageUrl); (s.items || []).forEach((item) => add(item.imageUrl)); });
-  galleryItems.forEach((g) => { add(g.url); add(g.thumbnailUrl); });
+  galleryItems.forEach((g) => { if (g.mediaType !== 'video') add(g.url); add(g.thumbnailUrl); });
   aboutPages.forEach((a) => { (a.images || []).forEach(add); (a.teamMembers || []).forEach((m) => add(m.photoUrl)); });
   settingsList.forEach((st) => { add(st.logoUrl); add(st.branding?.faviconUrl); add(st.branding?.defaultBannerUrl); });
   return urls;
@@ -534,7 +532,7 @@ async function applyCloudinaryUrlMap(urlMap) {
 
   const galleryItems = await GalleryItem.find({});
   for (const doc of galleryItems) {
-    const url = replaceMappedUrl(doc.url, urlMap);
+    const url = doc.mediaType === 'video' ? doc.url : replaceMappedUrl(doc.url, urlMap);
     const thumbnailUrl = replaceMappedUrl(doc.thumbnailUrl, urlMap);
     if (url !== doc.url || thumbnailUrl !== doc.thumbnailUrl) {
       doc.url = url;

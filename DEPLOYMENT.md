@@ -53,8 +53,9 @@ explicitly is recommended for future renames.
 2. Sign in with `ADMIN_EMAIL` + `ADMIN_PASSWORD` from the API project.
 3. You should land on `/admin`. Any other valid account lands on `/customer`.
 
-## 4. Known Vercel limitation: media uploads
+## 4. Cloudinary image uploads
 
-The admin media library writes files to `uploads/` on disk. Vercel serverless functions have a
-read-only filesystem, so uploaded images will not persist there. For production, connect an object
-storage provider (S3, Cloudinary, Vercel Blob) and store the returned URL instead of `/uploads/...`.
+Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` on the API project.
+Admin image uploads for destinations, tours, services, blog posts, gallery, homepage content, about
+content, and branding are stored in Cloudinary. Uploads return a configuration error until all three
+Cloudinary values are set.
