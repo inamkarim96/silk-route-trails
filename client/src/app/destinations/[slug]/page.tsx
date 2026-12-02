@@ -38,11 +38,13 @@ export default async function DestinationDetailPage({ params }: { params: Promis
     );
   }
 
+  const coverImage = dest.coverImage || dest.featuredImage || dest.gallery?.[0];
+
   return (
     <>
       <section className="relative h-[45vh] min-h-[360px] overflow-hidden bg-gray-900">
-        {dest.featuredImage ? (
-          <img src={mediaUrl(dest.featuredImage)} alt={dest.name} className="w-full h-full object-cover opacity-75" />
+        {coverImage ? (
+          <img src={mediaUrl(coverImage)} alt={dest.name} className="w-full h-full object-cover opacity-75" />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-[#1a3a5c] to-[#2a7a8c]" />
         )}

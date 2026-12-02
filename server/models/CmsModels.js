@@ -68,6 +68,7 @@ const CompanySettingsSchema = new mongoose.Schema({
   companyName: { type: String, default: '' },
   tagline: { type: String, default: '' },
   logoUrl: { type: String, default: '' },
+  defaultCardImageUrl: { type: String, default: '' },
   licenseAuthority: { type: String, default: '' },
   licenseNumber: { type: String, default: '' },
   phone: { type: String, default: '' },

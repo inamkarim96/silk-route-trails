@@ -472,7 +472,7 @@ async function collectReferencedImageUrls() {
     HomepageSection.find({}).select('imageUrl items').lean(),
     GalleryItem.find({}).select('url thumbnailUrl mediaType').lean(),
     AboutContent.find({}).select('images teamMembers').lean(),
-    CompanySettings.find({}).select('logoUrl branding').lean(),
+    CompanySettings.find({}).select('logoUrl defaultCardImageUrl branding').lean(),
   ]);
 
   const urls = new Set();
@@ -484,7 +484,7 @@ async function collectReferencedImageUrls() {
   sections.forEach((s) => { add(s.imageUrl); (s.items || []).forEach((item) => add(item.imageUrl)); });
   galleryItems.forEach((g) => { if (g.mediaType !== 'video') add(g.url); add(g.thumbnailUrl); });
   aboutPages.forEach((a) => { (a.images || []).forEach(add); (a.teamMembers || []).forEach((m) => add(m.photoUrl)); });
-  settingsList.forEach((st) => { add(st.logoUrl); add(st.branding?.faviconUrl); add(st.branding?.defaultBannerUrl); });
+  settingsList.forEach((st) => { add(st.logoUrl); add(st.defaultCardImageUrl); add(st.branding?.faviconUrl); add(st.branding?.defaultBannerUrl); });
   return urls;
 }
 
@@ -567,10 +567,12 @@ async function applyCloudinaryUrlMap(urlMap) {
   const settingsList = await CompanySettings.find({});
   for (const doc of settingsList) {
     const logoUrl = replaceMappedUrl(doc.logoUrl, urlMap);
+    const defaultCardImageUrl = replaceMappedUrl(doc.defaultCardImageUrl, urlMap);
     const faviconUrl = replaceMappedUrl(doc.branding?.faviconUrl, urlMap);
     const defaultBannerUrl = replaceMappedUrl(doc.branding?.defaultBannerUrl, urlMap);
-    if (logoUrl !== doc.logoUrl || faviconUrl !== doc.branding?.faviconUrl || defaultBannerUrl !== doc.branding?.defaultBannerUrl) {
+    if (logoUrl !== doc.logoUrl || defaultCardImageUrl !== doc.defaultCardImageUrl || faviconUrl !== doc.branding?.faviconUrl || defaultBannerUrl !== doc.branding?.defaultBannerUrl) {
       doc.logoUrl = logoUrl;
+      doc.defaultCardImageUrl = defaultCardImageUrl;
       doc.branding = { ...(doc.branding?.toObject?.() ?? doc.branding ?? {}), faviconUrl, defaultBannerUrl };
       await doc.save();
     }

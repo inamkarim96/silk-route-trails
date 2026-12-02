@@ -77,8 +77,8 @@ function AdminImageInput({
       setNoticeTone(storedInCloudinary ? "ok" : "warn");
       setNotice(
         storedInCloudinary
-          ? "Uploaded to Cloudinary."
-          : "Cloudinary is not configured, so the image was stored in MongoDB."
+          ? "Uploaded to Cloudinary. Click Save to publish it on the site."
+          : "Cloudinary is not configured, so the image was stored in MongoDB. Click Save to publish it."
       );
     } catch (err: any) {
       setError(err.message || "Image upload failed.");
@@ -1073,6 +1073,11 @@ export default function AdminDashboard() {
                       <div className="text-xs text-gray-500">
                         {d.region} · {d.status}
                       </div>
+                      {!d.featuredImage && !(d.gallery || []).length && (
+                        <div className="mt-1 inline-flex text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">
+                          No image yet — upload one to show a photo on the site
+                        </div>
+                      )}
                     </div>
                     <div className="flex gap-2 shrink-0">
                       <button onClick={() => editDestination(d)} className="text-xs text-blue-600 font-semibold hover:underline">Edit</button>
@@ -1201,6 +1206,11 @@ export default function AdminDashboard() {
                       <div className="text-xs text-gray-500">
                         {p.duration} · {p.currency} {p.startingPrice} · {p.status}
                       </div>
+                      {!p.mainImage && !(p.additionalImages || []).length && (
+                        <div className="mt-1 inline-flex text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">
+                          No image yet — the card uses its destination photo
+                        </div>
+                      )}
                     </div>
                     <div className="flex gap-2 shrink-0">
                       <button onClick={() => editPackage(p)} className="text-xs text-blue-600 font-semibold hover:underline">Edit</button>
@@ -1815,6 +1825,17 @@ export default function AdminDashboard() {
                     </div>
                   </div>
                 </div>
+              </div>
+              <div className="p-4 border border-gray-200 rounded-xl bg-[#faf8f4]">
+                <AdminImageInput
+                  label="Default card image"
+                  value={settings.defaultCardImageUrl || ""}
+                  onChange={(value) => setSettings({ ...settings, defaultCardImageUrl: value })}
+                  folder="homepage"
+                />
+                <p className="text-[11px] text-gray-500 mt-2">
+                  Used on homepage tour and destination cards when that item has no photo of its own. Upload one landscape photo here to make every card show a picture.
+                </p>
               </div>
               <div>
                 <label className={label}>Company Name</label>

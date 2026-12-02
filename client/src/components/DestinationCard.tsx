@@ -3,14 +3,17 @@ import type { Destination } from "@/lib/types";
 import { mediaUrl } from "@/lib/media";
 
 export default function DestinationCard({ dest }: { dest: Destination }) {
+  // Fall back to the API-derived cover (featured image, gallery photo, or the
+  // admin's default card image) when no featured image is set.
+  const coverImage = dest.coverImage || dest.featuredImage || dest.gallery?.[0];
   return (
     <Link href={`/destinations/${dest.slug}`} className="group block h-full">
       <article className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 flex flex-col h-full">
         {/* Cover Image */}
         <div className="relative h-52 sm:h-56 overflow-hidden bg-slate-900">
-          {dest.featuredImage ? (
+          {coverImage ? (
             <img
-              src={mediaUrl(dest.featuredImage)}
+              src={mediaUrl(coverImage)}
               alt={dest.name}
               className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
               loading="lazy"

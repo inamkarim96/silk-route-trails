@@ -1,10 +1,17 @@
 const express = require('express');
 const { Destination, TourPackage, Service } = require('../models/CatalogModels');
+const { CompanySettings } = require('../models/CmsModels');
 const { authenticate, optionalAuth, requireRole } = require('../middleware/auth');
 const { toSlug, recordAudit, isValidObjectId } = require('../middleware/security');
 const { saveVersionSnapshot, canManageCatalog, validateStaffPublishAttempt } = require('../services/cmsWorkflowService');
+const { withTourCoverImages, withDestinationCoverImages } = require('../utils/coverImages');
 
 const router = express.Router();
+
+async function getDefaultCardImage() {
+  const settings = await CompanySettings.findOne({ singletonKey: 'settings' }).select('defaultCardImageUrl').lean();
+  return settings?.defaultCardImageUrl || '';
+}
 
 function isAdminUser(req) {
   return req.user && ['super_admin', 'admin'].includes(req.user.roleName);
@@ -29,11 +36,12 @@ router.get('/destinations', optionalAuth, async (req, res, next) => {
       ];
     }
     const skip = (Math.max(1, parseInt(page, 10)) - 1) * Math.min(100, parseInt(limit, 10));
-    const [items, total] = await Promise.all([
+    const [items, total, defaultCardImage] = await Promise.all([
       Destination.find(filter).sort({ isFeatured: -1, createdAt: -1 }).skip(skip).limit(Math.min(100, parseInt(limit, 10))).lean(),
       Destination.countDocuments(filter),
+      getDefaultCardImage(),
     ]);
-    res.json({ success: true, data: items, total });
+    res.json({ success: true, data: withDestinationCoverImages(items, defaultCardImage), total });
   } catch (err) {
     next(err);
   }
@@ -44,14 +52,17 @@ router.get('/destinations/:slugOrId', optionalAuth, async (req, res, next) => {
     const key = req.params.slugOrId;
     const query = isValidObjectId(key) ? { _id: key, deletedAt: null } : { slug: key, deletedAt: null };
     if (!isAdminUser(req)) query.status = 'published';
-    const dest = await Destination.findOne(query).lean();
+    const [dest, defaultCardImage] = await Promise.all([
+      Destination.findOne(query).lean(),
+      getDefaultCardImage(),
+    ]);
     if (!dest) return res.status(404).json({ success: false, message: 'Destination not found.' });
     const relatedPackages = await TourPackage.find({
       destinationId: dest._id,
       status: 'published',
       deletedAt: null,
     }).lean();
-    res.json({ success: true, data: dest, relatedPackages });
+    res.json({ success: true, data: withDestinationCoverImages([dest], defaultCardImage)[0], relatedPackages });
   } catch (err) {
     next(err);
   }
@@ -139,11 +150,12 @@ router.get('/tour-packages', optionalAuth, async (req, res, next) => {
     }
     const lim = Math.min(100, parseInt(limit, 10));
     const skip = (Math.max(1, parseInt(page, 10)) - 1) * lim;
-    const [items, total] = await Promise.all([
-      TourPackage.find(filter).populate('destinationId', 'name slug region').sort({ isFeatured: -1, createdAt: -1 }).skip(skip).limit(lim).lean(),
+    const [items, total, defaultCardImage] = await Promise.all([
+      TourPackage.find(filter).populate('destinationId', 'name slug region featuredImage gallery').sort({ isFeatured: -1, createdAt: -1 }).skip(skip).limit(lim).lean(),
       TourPackage.countDocuments(filter),
+      getDefaultCardImage(),
     ]);
-    res.json({ success: true, data: items, total });
+    res.json({ success: true, data: withTourCoverImages(items, defaultCardImage), total });
   } catch (err) {
     next(err);
   }
@@ -154,9 +166,12 @@ router.get('/tour-packages/:slugOrId', optionalAuth, async (req, res, next) => {
     const key = req.params.slugOrId;
     const query = isValidObjectId(key) ? { _id: key, deletedAt: null } : { slug: key, deletedAt: null };
     if (!isAdminUser(req)) query.status = 'published';
-    const pkg = await TourPackage.findOne(query).populate('destinationId', 'name slug region bestSeason altitude').lean();
+    const [pkg, defaultCardImage] = await Promise.all([
+      TourPackage.findOne(query).populate('destinationId', 'name slug region bestSeason altitude featuredImage gallery').lean(),
+      getDefaultCardImage(),
+    ]);
     if (!pkg) return res.status(404).json({ success: false, message: 'Tour package not found.' });
-    res.json({ success: true, data: pkg });
+    res.json({ success: true, data: withTourCoverImages([pkg], defaultCardImage)[0] });
   } catch (err) {
     next(err);
   }

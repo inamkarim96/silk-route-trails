@@ -8,6 +8,8 @@ export interface Destination {
   featuredImageCaption?: string;
   gallery?: string[];
   galleryCaptions?: string[];
+  /** Derived by the API from featuredImage, gallery, or the default card image. */
+  coverImage?: string;
   region: string;
   bestSeason?: string;
   activities?: string[];
@@ -36,6 +38,9 @@ export interface TourPackage {
   difficulty: string;
   mainImage?: string;
   mainImageCaption?: string;
+  /** Derived by the API from the destination or gallery when no main image is set. */
+  coverImage?: string;
+  destinationImage?: string;
   additionalImages?: string[];
   additionalImageCaptions?: string[];
   includedServices?: string[];
@@ -109,6 +114,8 @@ export interface CompanySettings {
   companyName: string;
   tagline: string;
   logoUrl?: string;
+  /** Admin-uploaded photo used when a tour/destination has no image of its own. */
+  defaultCardImageUrl?: string;
   licenseAuthority?: string;
   licenseNumber?: string;
   phone: string;

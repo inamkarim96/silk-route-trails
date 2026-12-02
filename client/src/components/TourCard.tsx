@@ -8,14 +8,17 @@ export default function TourCard({ tour }: { tour: TourPackage }) {
   const [liked, setLiked] = useState(false);
   const price = tour.discountedPrice || tour.startingPrice;
   const hasDiscount = Boolean(tour.discountedPrice && tour.discountedPrice < tour.startingPrice);
+  // Prefer the tour photo, then an extra tour photo, then the destination photo
+  // so cards never go blank when an editor has only uploaded a destination image.
+  const coverImage = tour.mainImage || tour.additionalImages?.[0] || tour.destinationImage || tour.coverImage;
 
   return (
     <article className="group bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100/80 flex flex-col h-full relative">
       {/* Image Thumbnail with Overlay Badges */}
       <div className="relative h-56 sm:h-60 overflow-hidden bg-slate-900">
-        {tour.mainImage ? (
+        {coverImage ? (
           <img
-            src={mediaUrl(tour.mainImage)}
+            src={mediaUrl(coverImage)}
             alt={tour.title}
             className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
             loading="lazy"

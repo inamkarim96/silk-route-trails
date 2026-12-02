@@ -47,7 +47,13 @@ export default async function HomePage() {
   const servicesSec: any = secMap.get("services");
   const testimonialsSec: any = secMap.get("testimonials");
 
-  const heroImage = mediaUrl(hero?.imageUrl);
+  const heroFallback = (featuredDestinations || []).find(
+    (destination: any) => destination.featuredImage || destination.gallery?.length
+  );
+  const heroImage =
+    mediaUrl(hero?.imageUrl) ||
+    mediaUrl(heroFallback?.featuredImage) ||
+    mediaUrl(heroFallback?.gallery?.[0]);
   const whatsappDigits = String(settings?.whatsapp || "").replace(/[^0-9]/g, "");
   const trendingTags = (featuredDestinations || [])
     .slice(0, 5)
@@ -218,6 +224,17 @@ export default async function HomePage() {
       <section className="py-16 bg-white">
         <div className="container-main">
           <div className="bg-gradient-to-br from-[#0b1e36] via-[#16325c] to-[#1e6091] rounded-3xl p-8 sm:p-14 text-white shadow-2xl relative overflow-hidden">
+            {promo.imageUrl && (
+              <>
+                <img
+                  src={mediaUrl(promo.imageUrl)}
+                  alt={promo.imageCaption || promo.title}
+                  className="absolute inset-0 w-full h-full object-cover"
+                  loading="lazy"
+                />
+                <div className="absolute inset-0 bg-[#0b1e36]/80" />
+              </>
+            )}
             {/* Background Accent Graphics */}
             <div className="absolute right-0 top-0 bottom-0 w-1/2 opacity-10 pointer-events-none hidden lg:block">
               <svg viewBox="0 0 400 400" className="w-full h-full" fill="currentColor">
@@ -289,6 +306,11 @@ export default async function HomePage() {
                   key={s._id}
                   className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-all border border-gray-100 flex flex-col justify-between"
                 >
+                  {s.image && (
+                    <figure className="-mx-6 -mt-6 mb-5 overflow-hidden rounded-t-2xl">
+                      <img src={mediaUrl(s.image)} alt={s.imageCaption || s.name} className="w-full h-40 object-cover" loading="lazy" />
+                    </figure>
+                  )}
                   <div>
                     <span className="bg-amber-50 text-[#b8860b] text-[11px] font-bold px-2.5 py-1 rounded-md uppercase">
                       {s.category}
@@ -329,6 +351,17 @@ export default async function HomePage() {
                 <p className="text-gray-500 text-base mt-2 max-w-xl mx-auto">{whyChoose.subtitle}</p>
               )}
             </div>
+
+            {whyChoose.imageUrl && (
+              <div className="mb-12 rounded-3xl overflow-hidden border border-gray-100 shadow-sm">
+                <img
+                  src={mediaUrl(whyChoose.imageUrl)}
+                  alt={whyChoose.imageCaption || whyChoose.title}
+                  className="w-full h-56 sm:h-72 object-cover"
+                  loading="lazy"
+                />
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {whyChoose.items.map((item: any, i: number) => (

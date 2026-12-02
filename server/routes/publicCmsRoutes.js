@@ -6,6 +6,7 @@ const { HomepageSection, AboutContent, CompanySettings, Review, GalleryItem, Blo
 const { CustomTripRequest, Booking, ContactInquiry, Notification, AuditLog } = require('../models/OperationsModels');
 const { authenticate, requireRole, ROLE_PERMISSIONS } = require('../middleware/auth');
 const { recordAudit } = require('../middleware/security');
+const { withTourCoverImages, withDestinationCoverImages } = require('../utils/coverImages');
 
 const router = express.Router();
 
@@ -21,7 +22,11 @@ router.get('/public/bootstrap', async (req, res, next) => {
       AboutContent.findOne({ singletonKey: 'about', status: 'published' }).lean(),
       HomepageSection.find({ isEnabled: true, status: 'published' }).sort({ order: 1 }).lean(),
       Destination.find({ status: 'published', deletedAt: null }).sort({ isFeatured: -1, createdAt: -1 }).limit(8).lean(),
-      TourPackage.find({ status: 'published', deletedAt: null }).sort({ isFeatured: -1, isPopular: -1, createdAt: -1 }).limit(6).lean(),
+      TourPackage.find({ status: 'published', deletedAt: null })
+        .populate('destinationId', 'featuredImage gallery')
+        .sort({ isFeatured: -1, isPopular: -1, createdAt: -1 })
+        .limit(6)
+        .lean(),
       Service.find({ status: 'published', deletedAt: null }).sort({ createdAt: 1 }).limit(6).lean(),
       Review.find({ status: 'approved', isVerifiedTestimonial: true }).sort({ createdAt: -1 }).limit(6).lean(),
       Faq.find({ isPublished: true }).sort({ order: 1 }).limit(10).lean(),
@@ -40,8 +45,8 @@ router.get('/public/bootstrap', async (req, res, next) => {
         settings: settings || {},
         about: about || null,
         homepageSections: sections,
-        featuredDestinations,
-        featuredTours,
+        featuredDestinations: withDestinationCoverImages(featuredDestinations, settings?.defaultCardImageUrl),
+        featuredTours: withTourCoverImages(featuredTours, settings?.defaultCardImageUrl),
         services,
         reviews,
         faqs,
