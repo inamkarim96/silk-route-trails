@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const rateLimit = require('express-rate-limit');
-const { User, Role, CustomerProfile } = require('../models/AuthModels');
+const { User, Role, CustomerProfile, StaffProfile } = require('../models/AuthModels');
 const { authenticate, getJwtSecret, ROLE_PERMISSIONS } = require('../middleware/auth');
 const { recordAudit } = require('../middleware/security');
 const { notifyAdmins, sendEmailIfConfigured } = require('../services/notificationService');
@@ -48,6 +48,11 @@ function getEnvAdmin() {
       (process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD_HASH)
     ),
   };
+}
+
+function isEnvAdminEmail(email) {
+  const admin = getEnvAdmin();
+  return admin.configured && String(email || '').toLowerCase().trim() === admin.email;
 }
 
 async function matchesEnvAdmin(email, password) {
@@ -227,10 +232,35 @@ router.post('/logout', (req, res) => {
 router.get('/me', authenticate, async (req, res, next) => {
   try {
     let profile = null;
+    let profileType = 'staff';
     if (req.user.roleName === 'customer') {
+      profileType = 'customer';
       profile = await CustomerProfile.findOne({ userId: req.user.id }).lean();
+    } else {
+      profile = await StaffProfile.findOne({ userId: req.user.id }).lean();
+      if (!profile) {
+        // Present sensible defaults without writing a record until the user saves.
+        profile = {
+          userId: req.user.id,
+          fullName: req.user.fullName,
+          phone: '',
+          whatsapp: '',
+          title: req.user.roleName === 'super_admin' ? 'Administrator' : 'Tour Coordinator',
+          department: 'Operations',
+          specialization: '',
+          languages: [],
+          bio: '',
+          photoUrl: '',
+          isActive: true,
+        };
+      }
     }
-    res.json({ success: true, user: req.user, profile });
+    res.json({
+      success: true,
+      user: { ...req.user, passwordManagedByEnv: isEnvAdminEmail(req.user.email) },
+      profile,
+      profileType,
+    });
   } catch (err) {
     next(err);
   }
@@ -239,7 +269,11 @@ router.get('/me', authenticate, async (req, res, next) => {
 // PUT /api/auth/profile
 router.put('/profile', authenticate, async (req, res, next) => {
   try {
-    const { fullName, phone, whatsapp, country, address, preferences } = req.body;
+    const {
+      fullName, phone, whatsapp,
+      country, address, preferences,
+      title, department, specialization, languages, bio, photoUrl,
+    } = req.body;
     const user = await User.findById(req.user.id);
     if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
     if (fullName) user.fullName = String(fullName).trim();
@@ -257,10 +291,75 @@ router.put('/profile', authenticate, async (req, res, next) => {
           ...(address !== undefined && { address }),
           ...(preferences !== undefined && { preferences }),
         },
-        { new: true, upsert: true }
+        { new: true, upsert: true, setDefaultsOnInsert: true }
+      );
+    } else {
+      const languageList = Array.isArray(languages)
+        ? languages
+        : String(languages || '')
+            .split(',')
+            .map((item) => item.trim())
+            .filter(Boolean);
+      profile = await StaffProfile.findOneAndUpdate(
+        { userId: user._id },
+        {
+          fullName: user.fullName,
+          ...(phone !== undefined && { phone }),
+          ...(whatsapp !== undefined && { whatsapp }),
+          ...(title !== undefined && { title }),
+          ...(department !== undefined && { department }),
+          ...(specialization !== undefined && { specialization }),
+          ...(languages !== undefined && { languages: languageList }),
+          ...(bio !== undefined && { bio }),
+          ...(photoUrl !== undefined && { photoUrl }),
+        },
+        { new: true, upsert: true, setDefaultsOnInsert: true }
       );
     }
-    res.json({ success: true, user: { id: user._id, email: user.email, fullName: user.fullName, roleName: user.roleName }, profile });
+
+    res.json({
+      success: true,
+      user: {
+        id: user._id,
+        email: user.email,
+        fullName: user.fullName,
+        roleName: user.roleName,
+        permissions: req.user.permissions || ROLE_PERMISSIONS[user.roleName] || [],
+        passwordManagedByEnv: isEnvAdminEmail(user.email),
+      },
+      profile,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/auth/change-password
+router.post('/change-password', authenticate, async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ success: false, message: 'Current and new passwords are required.' });
+    }
+    if (!validatePasswordStrength(newPassword)) {
+      return res.status(400).json({ success: false, message: 'New password must be at least 8 characters long.' });
+    }
+    if (isEnvAdminEmail(req.user.email)) {
+      return res.status(400).json({
+        success: false,
+        message: 'This administrator password is managed by the deployment environment (ADMIN_PASSWORD). Update that environment variable to change it.',
+      });
+    }
+    const user = await User.findById(req.user.id).select('+passwordHash');
+    if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
+    const valid = await bcrypt.compare(String(currentPassword), user.passwordHash);
+    if (!valid) {
+      return res.status(400).json({ success: false, message: 'Current password is incorrect.' });
+    }
+    user.passwordHash = await bcrypt.hash(newPassword, 12);
+    await user.save();
+    await recordAudit({ user: { id: user._id, email: user.email }, ip: req.ip }, 'CHANGE_PASSWORD', 'User', user._id);
+    res.json({ success: true, message: 'Password updated successfully.' });
   } catch (err) {
     next(err);
   }

@@ -95,6 +95,61 @@ async function runTests() {
     assert.strictEqual(custAdmin.status, 403);
     console.log('✓ Authentication & RBAC permissions verified');
 
+    // Role-aware profile settings
+    const custMe = await request(baseUrl, '/auth/me', { token: custAToken });
+    assert.strictEqual(custMe.status, 200);
+    assert.strictEqual(custMe.data.profileType, 'customer');
+    assert.ok(custMe.data.profile);
+
+    const custProfileUpdate = await request(baseUrl, '/auth/profile', {
+      method: 'PUT',
+      token: custAToken,
+      body: {
+        fullName: 'Alice Test Updated',
+        phone: '+92 300 1111111',
+        country: 'Pakistan',
+        preferences: 'Prefers spring trips and small groups.',
+      },
+    });
+    assert.strictEqual(custProfileUpdate.status, 200);
+    assert.strictEqual(custProfileUpdate.data.profile.country, 'Pakistan');
+    assert.strictEqual(custProfileUpdate.data.user.fullName, 'Alice Test Updated');
+
+    const adminMe = await request(baseUrl, '/auth/me', { token: adminToken });
+    assert.strictEqual(adminMe.status, 200);
+    assert.strictEqual(adminMe.data.profileType, 'staff');
+    assert.strictEqual(adminMe.data.user.passwordManagedByEnv, true);
+
+    const adminProfileUpdate = await request(baseUrl, '/auth/profile', {
+      method: 'PUT',
+      token: adminToken,
+      body: { title: 'Operations Lead', department: 'Operations', languages: ['English', 'Urdu'] },
+    });
+    assert.strictEqual(adminProfileUpdate.status, 200);
+    assert.strictEqual(adminProfileUpdate.data.profile.title, 'Operations Lead');
+    assert.deepStrictEqual(adminProfileUpdate.data.profile.languages, ['English', 'Urdu']);
+
+    const wrongPassword = await request(baseUrl, '/auth/change-password', {
+      method: 'POST',
+      token: custAToken,
+      body: { currentPassword: 'WrongPassword!', newPassword: 'NewPassword123!' },
+    });
+    assert.strictEqual(wrongPassword.status, 400);
+
+    const passwordChange = await request(baseUrl, '/auth/change-password', {
+      method: 'POST',
+      token: custAToken,
+      body: { currentPassword: 'Password123!', newPassword: 'NewPassword123!' },
+    });
+    assert.strictEqual(passwordChange.status, 200);
+
+    const relogin = await request(baseUrl, '/auth/login', {
+      method: 'POST',
+      body: { email: 'alice@test.com', password: 'NewPassword123!' },
+    });
+    assert.strictEqual(relogin.status, 200);
+    console.log('✓ Role-aware profile settings and password change verified');
+
     // 3. Unapproved review not exposed publicly
     const revCreate = await request(baseUrl, '/reviews', {
       method: 'POST',

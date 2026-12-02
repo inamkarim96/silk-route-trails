@@ -111,9 +111,12 @@ export default function CustomerDashboard() {
               <p className="text-xs text-gray-500">{user?.email}</p>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button onClick={() => router.push("/plan-trip")} className="btn-primary !text-xs !py-2 !px-4">
               + Plan New Trip
+            </button>
+            <button onClick={() => router.push("/profile")} className="btn-blue !bg-[#1a3a5c] !text-white !text-xs !py-2 !px-4 hover:!bg-[#24507a]">
+              Profile
             </button>
             <button onClick={() => { clearAuth(); router.push("/login"); }} className="btn-blue !bg-gray-100 !text-gray-700 !text-xs !py-2 !px-4 hover:!bg-gray-200">
               Logout

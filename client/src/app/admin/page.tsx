@@ -850,6 +850,9 @@ export default function AdminDashboard() {
         </div>
 
         <div className="pt-6 border-t border-white/10 space-y-2">
+          <button onClick={() => router.push("/profile")} className="w-full text-left px-3.5 py-2 text-xs text-white/70 hover:text-white">
+            👤 My Profile
+          </button>
           <button onClick={() => router.push("/")} className="w-full text-left px-3.5 py-2 text-xs text-white/70 hover:text-white">
             🌐 View Public Site
           </button>

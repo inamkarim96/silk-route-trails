@@ -106,6 +106,13 @@ export default function Navbar({ settings }: { settings?: any }) {
                   <span>👤</span>
                   <span className="max-w-[100px] truncate">{user.fullName?.split(" ")[0]}</span>
                 </Link>
+                <Link
+                  href="/profile"
+                  className="text-white/70 hover:text-[#d4a017] text-sm px-2 py-1 transition-colors"
+                  title="Profile settings"
+                >
+                  Profile
+                </Link>
                 <button
                   onClick={() => {
                     clearAuth();
@@ -181,17 +188,25 @@ export default function Navbar({ settings }: { settings?: any }) {
 
               {/* User banner in drawer */}
               {user ? (
-                <div className="bg-white/5 rounded-xl p-3 mb-6 border border-white/10 flex items-center justify-between">
+                <div className="bg-white/5 rounded-xl p-3 mb-6 border border-white/10 flex flex-col gap-3">
                   <div>
                     <div className="font-semibold text-base text-white">{user.fullName}</div>
                     <div className="text-xs text-[#d4a017] capitalize">{user.roleName}</div>
                   </div>
-                  <Link
-                    href={dashboardLink || "/customer"}
-                    className="text-sm bg-[#d4a017] text-[#0b1e36] font-bold px-3 py-1.5 rounded-lg"
-                  >
-                    Portal →
-                  </Link>
+                  <div className="flex gap-2">
+                    <Link
+                      href={dashboardLink || "/customer"}
+                      className="flex-1 text-center text-sm bg-[#d4a017] text-[#0b1e36] font-bold px-3 py-1.5 rounded-lg"
+                    >
+                      Portal →
+                    </Link>
+                    <Link
+                      href="/profile"
+                      className="flex-1 text-center text-sm bg-white/10 text-white font-bold px-3 py-1.5 rounded-lg hover:bg-white/20"
+                    >
+                      Profile
+                    </Link>
+                  </div>
                 </div>
               ) : (
                 <div className="mb-6">
