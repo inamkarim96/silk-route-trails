@@ -80,7 +80,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {children}
         </main>
         <Footer settings={settings} tours={footerContent.tours} destinations={footerContent.destinations} />
-        <BottomNav />
+        <BottomNav settings={settings} />
         <ServiceWorkerRegister />
       </body>
     </html>

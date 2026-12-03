@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import type { CompanySettings } from "@/lib/types";
 
-export default function NewsletterForm() {
+export default function NewsletterForm({ settings }: { settings?: CompanySettings }) {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -26,14 +27,18 @@ export default function NewsletterForm() {
       <div className="flex items-center gap-3 bg-[#d4a017]/10 border border-[#d4a017]/30 rounded-xl px-6 py-4 max-w-md w-full">
         <span className="text-2xl">✅</span>
         <div>
-          <p className="text-white font-semibold text-sm">You&apos;re subscribed!</p>
-          <p className="text-white/60 text-xs mt-0.5">
-            Watch your inbox for trail guides &amp; early tour access.
-          </p>
+          {settings?.newsletterSuccessTitle && (
+            <p className="text-white font-semibold text-sm">{settings.newsletterSuccessTitle}</p>
+          )}
+          {settings?.newsletterSuccessMessage && (
+            <p className="text-white/60 text-xs mt-0.5">{settings.newsletterSuccessMessage}</p>
+          )}
         </div>
       </div>
     );
   }
+
+  const buttonLabel = settings?.newsletterButtonLabel || "";
 
   return (
     <form
@@ -44,17 +49,19 @@ export default function NewsletterForm() {
         type="email"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        placeholder="Enter your email address"
+        placeholder={settings?.newsletterPlaceholder || ""}
         required
         className="px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/50 text-sm outline-none focus:ring-2 focus:ring-[#d4a017] flex-1"
       />
-      <button
-        type="submit"
-        disabled={loading}
-        className="btn-primary !py-3 !px-6 !text-xs font-bold whitespace-nowrap disabled:opacity-60"
-      >
-        {loading ? "Subscribing…" : "Subscribe"}
-      </button>
+      {buttonLabel && (
+        <button
+          type="submit"
+          disabled={loading}
+          className="btn-primary !py-3 !px-6 !text-xs font-bold whitespace-nowrap disabled:opacity-60"
+        >
+          {loading ? `${buttonLabel}…` : buttonLabel}
+        </button>
+      )}
     </form>
   );
 }

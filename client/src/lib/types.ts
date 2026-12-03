@@ -118,6 +118,7 @@ export interface CompanySettings {
   headerLoginLabel?: string;
   headerMobileAuthLabel?: string;
   headerProfileLabel?: string;
+  headerAccountLabel?: string;
   headerLogoutLabel?: string;
   headerMobileLogoutLabel?: string;
   headerPortalLabel?: string;

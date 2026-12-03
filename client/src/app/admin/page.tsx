@@ -1911,6 +1911,10 @@ export default function AdminDashboard() {
                     <input value={settings.headerProfileLabel || ""} onChange={(e) => setSettings({ ...settings, headerProfileLabel: e.target.value })} className={input} placeholder="Profile" />
                   </div>
                   <div>
+                    <label className={label}>Account nav label</label>
+                    <input value={settings.headerAccountLabel || ""} onChange={(e) => setSettings({ ...settings, headerAccountLabel: e.target.value })} className={input} placeholder="Account" />
+                  </div>
+                  <div>
                     <label className={label}>Portal button label</label>
                     <input value={settings.headerPortalLabel || ""} onChange={(e) => setSettings({ ...settings, headerPortalLabel: e.target.value })} className={input} placeholder="Portal" />
                   </div>

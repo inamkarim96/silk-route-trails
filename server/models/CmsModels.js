@@ -72,6 +72,7 @@ const CompanySettingsSchema = new mongoose.Schema({
   headerLoginLabel: { type: String, default: '' },
   headerMobileAuthLabel: { type: String, default: '' },
   headerProfileLabel: { type: String, default: '' },
+  headerAccountLabel: { type: String, default: '' },
   headerLogoutLabel: { type: String, default: '' },
   headerMobileLogoutLabel: { type: String, default: '' },
   headerPortalLabel: { type: String, default: '' },
