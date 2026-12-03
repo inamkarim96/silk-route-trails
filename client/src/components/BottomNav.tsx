@@ -52,9 +52,14 @@ export default function BottomNav({ settings }: { settings?: CompanySettings }) 
   if (pathname.startsWith("/admin")) return null;
 
   const userLink = user ? (user.roleName === "customer" ? "/customer" : "/admin") : "/login";
-  const navLinks = (settings?.headerNavLinks || [])
-    .filter((link) => link.enabled !== false && link.label && link.href)
-    .slice(0, 4);
+  const allLinks = (settings?.headerNavLinks || []).filter(
+    (link) => link.enabled !== false && link.label && link.href
+  );
+  const planTripLink = allLinks.find((link) => link.href === "/plan-trip");
+  const otherLinks = allLinks.filter((link) => link.href !== "/plan-trip").slice(0, planTripLink ? 3 : 4);
+  const navLinks = planTripLink
+    ? [...otherLinks.slice(0, 2), planTripLink, ...otherLinks.slice(2)]
+    : otherLinks;
   const accountLabel = settings?.headerAccountLabel || "";
 
   const items: Array<{ href: string; label: string; isAccount?: boolean }> = navLinks.map((link) => ({
