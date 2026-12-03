@@ -114,6 +114,13 @@ export interface CompanySettings {
   companyName: string;
   tagline: string;
   logoUrl?: string;
+  headerNavLinks?: Array<{ label: string; href: string; enabled?: boolean }>;
+  headerLoginLabel?: string;
+  headerMobileAuthLabel?: string;
+  headerProfileLabel?: string;
+  headerLogoutLabel?: string;
+  headerMobileLogoutLabel?: string;
+  headerPortalLabel?: string;
   /** Admin-uploaded photo used when a tour/destination has no image of its own. */
   defaultCardImageUrl?: string;
   licenseAuthority?: string;
@@ -128,11 +135,24 @@ export interface CompanySettings {
     instagram?: string;
     youtube?: string;
     tripadvisor?: string;
+    linkedin?: string;
   };
   footerDescription?: string;
   footerCopyright?: string;
+  footerJourneyTitle?: string;
+  footerJourneyLinks?: Array<{ label: string; href: string }>;
+  footerDestinationTitle?: string;
+  footerDestinationLinks?: Array<{ label: string; href: string }>;
+  footerContactTitle?: string;
+  footerPolicyLinks?: Array<{ label: string; href: string }>;
+  footerFollowLabel?: string;
+  footerLicenseLabel?: string;
   newsletterTitle?: string;
   newsletterDescription?: string;
+  newsletterPlaceholder?: string;
+  newsletterButtonLabel?: string;
+  newsletterSuccessTitle?: string;
+  newsletterSuccessMessage?: string;
   safetyInfo?: string;
   visaInfo?: string;
   termsContent?: string;

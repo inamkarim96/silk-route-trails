@@ -25,6 +25,37 @@ async function revalidateSite() {
   }
 }
 
+function AdminLinkListEditor({
+  label,
+  links = [],
+  onChange,
+  showEnabled = false,
+}: {
+  label: string;
+  links?: Array<{ label?: string; href?: string; enabled?: boolean }>;
+  onChange: (links: Array<{ label?: string; href?: string; enabled?: boolean }>) => void;
+  showEnabled?: boolean;
+}) {
+  const updateLink = (index: number, changes: Record<string, string | boolean>) => {
+    onChange(links.map((link, i) => i === index ? { ...link, ...changes } : link));
+  };
+
+  return (
+    <div className="space-y-2">
+      <label className="block text-xs font-semibold text-gray-600">{label}</label>
+      {links.map((link, index) => (
+        <div key={index} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto_auto] gap-2 items-center">
+          <input value={link.label || ""} onChange={(event) => updateLink(index, { label: event.target.value })} className="p-2.5 border border-gray-200 rounded-lg text-sm" placeholder="Link label" />
+          <input value={link.href || ""} onChange={(event) => updateLink(index, { href: event.target.value })} className="p-2.5 border border-gray-200 rounded-lg text-sm" placeholder="Link URL or path, e.g. /tours" />
+          {showEnabled && <label className="flex items-center gap-2 text-xs text-gray-600"><input type="checkbox" checked={link.enabled !== false} onChange={(event) => updateLink(index, { enabled: event.target.checked })} /> Show</label>}
+          <button type="button" onClick={() => onChange(links.filter((_, i) => i !== index))} className="text-xs font-semibold text-rose-600 hover:underline">Remove</button>
+        </div>
+      ))}
+      <button type="button" onClick={() => onChange([...links, { label: "", href: "", ...(showEnabled ? { enabled: true } : {}) }])} className="btn-blue !bg-gray-100 !text-gray-700 !text-xs !py-2 !px-3">Add link</button>
+    </div>
+  );
+}
+
 function AdminImageInput({
   label,
   value,
@@ -398,7 +429,14 @@ export default function AdminDashboard() {
 
   const loadSettings = async () => {
     const res = await apiFetch("/admin/settings");
-    setSettings(res.data || {});
+    const saved = res.data || {};
+    setSettings({
+      ...saved,
+      headerNavLinks: Array.isArray(saved.headerNavLinks) ? saved.headerNavLinks : [],
+      footerJourneyLinks: Array.isArray(saved.footerJourneyLinks) ? saved.footerJourneyLinks : [],
+      footerDestinationLinks: Array.isArray(saved.footerDestinationLinks) ? saved.footerDestinationLinks : [],
+      footerPolicyLinks: Array.isArray(saved.footerPolicyLinks) ? saved.footerPolicyLinks : [],
+    });
   };
 
   const switchTab = async (tab: string) => {
@@ -1848,6 +1886,45 @@ export default function AdminDashboard() {
                 <label className={label}>Tagline</label>
                 <input value={settings.tagline || ""} onChange={(e) => setSettings({ ...settings, tagline: e.target.value })} className={input} />
               </div>
+              <div className="p-4 border border-gray-200 rounded-xl bg-[#faf8f4] space-y-3">
+                <div>
+                  <h4 className="font-serif font-bold text-base text-[#1a3a5c]">Header navigation</h4>
+                  <p className="text-[11px] text-gray-500 mt-0.5">Change the menu labels and page paths. Turn off Show to hide a link.</p>
+                </div>
+                <AdminLinkListEditor
+                  label="Navigation links"
+                  links={settings.headerNavLinks || []}
+                  showEnabled
+                  onChange={(headerNavLinks) => setSettings({ ...settings, headerNavLinks })}
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-gray-200">
+                  <div>
+                    <label className={label}>Sign-in button label</label>
+                    <input value={settings.headerLoginLabel || ""} onChange={(e) => setSettings({ ...settings, headerLoginLabel: e.target.value })} className={input} placeholder="Sign In" />
+                  </div>
+                  <div>
+                    <label className={label}>Mobile sign-in label</label>
+                    <input value={settings.headerMobileAuthLabel || ""} onChange={(e) => setSettings({ ...settings, headerMobileAuthLabel: e.target.value })} className={input} placeholder="Sign In / Register" />
+                  </div>
+                  <div>
+                    <label className={label}>Profile link label</label>
+                    <input value={settings.headerProfileLabel || ""} onChange={(e) => setSettings({ ...settings, headerProfileLabel: e.target.value })} className={input} placeholder="Profile" />
+                  </div>
+                  <div>
+                    <label className={label}>Portal button label</label>
+                    <input value={settings.headerPortalLabel || ""} onChange={(e) => setSettings({ ...settings, headerPortalLabel: e.target.value })} className={input} placeholder="Portal" />
+                  </div>
+                  <div>
+                    <label className={label}>Desktop sign-out label</label>
+                    <input value={settings.headerLogoutLabel || ""} onChange={(e) => setSettings({ ...settings, headerLogoutLabel: e.target.value })} className={input} placeholder="Sign Out" />
+                  </div>
+                  <div>
+                    <label className={label}>Mobile sign-out label</label>
+                    <input value={settings.headerMobileLogoutLabel || ""} onChange={(e) => setSettings({ ...settings, headerMobileLogoutLabel: e.target.value })} className={input} placeholder="Sign Out" />
+                  </div>
+                </div>
+                <p className="text-[11px] text-gray-500">Leave any header label blank to hide that control on the public site.</p>
+              </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className={label}>Phone</label>
@@ -1910,10 +1987,41 @@ export default function AdminDashboard() {
                   <label className={label}>Facebook URL</label>
                   <input type="url" value={settings.socialLinks?.facebook || ""} onChange={(e) => setSettings({ ...settings, socialLinks: { ...settings.socialLinks, facebook: e.target.value } })} className={input} placeholder="Facebook page link" />
                 </div>
+                <div>
+                  <label className={label}>YouTube URL</label>
+                  <input type="url" value={settings.socialLinks?.youtube || ""} onChange={(e) => setSettings({ ...settings, socialLinks: { ...settings.socialLinks, youtube: e.target.value } })} className={input} placeholder="YouTube channel link" />
+                </div>
+                <div>
+                  <label className={label}>TripAdvisor URL</label>
+                  <input type="url" value={settings.socialLinks?.tripadvisor || ""} onChange={(e) => setSettings({ ...settings, socialLinks: { ...settings.socialLinks, tripadvisor: e.target.value } })} className={input} placeholder="TripAdvisor page link" />
+                </div>
+                <div>
+                  <label className={label}>LinkedIn URL</label>
+                  <input type="url" value={settings.socialLinks?.linkedin || ""} onChange={(e) => setSettings({ ...settings, socialLinks: { ...settings.socialLinks, linkedin: e.target.value } })} className={input} placeholder="LinkedIn page link" />
+                </div>
               </div>
               <div>
                 <label className={label}>Footer Description</label>
                 <textarea value={settings.footerDescription || ""} onChange={(e) => setSettings({ ...settings, footerDescription: e.target.value })} rows={3} className={input} />
+              </div>
+              <div className="p-4 border border-gray-200 rounded-xl bg-[#faf8f4] space-y-4">
+                <div>
+                  <h4 className="font-serif font-bold text-base text-[#1a3a5c]">Footer layout and links</h4>
+                  <p className="text-[11px] text-gray-500 mt-0.5">Edit section headings and the links shown at the bottom of every page. The latest tours and destinations appear automatically, followed by any custom links you add.</p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div><label className={label}>Journeys heading</label><input value={settings.footerJourneyTitle || ""} onChange={(e) => setSettings({ ...settings, footerJourneyTitle: e.target.value })} className={input} /></div>
+                  <div><label className={label}>Destinations heading</label><input value={settings.footerDestinationTitle || ""} onChange={(e) => setSettings({ ...settings, footerDestinationTitle: e.target.value })} className={input} /></div>
+                  <div><label className={label}>Contact heading</label><input value={settings.footerContactTitle || ""} onChange={(e) => setSettings({ ...settings, footerContactTitle: e.target.value })} className={input} /></div>
+                </div>
+                <AdminLinkListEditor label="Custom journey links" links={settings.footerJourneyLinks || []} onChange={(footerJourneyLinks) => setSettings({ ...settings, footerJourneyLinks })} />
+                <AdminLinkListEditor label="Custom destination links" links={settings.footerDestinationLinks || []} onChange={(footerDestinationLinks) => setSettings({ ...settings, footerDestinationLinks })} />
+                <AdminLinkListEditor label="Policy links" links={settings.footerPolicyLinks || []} onChange={(footerPolicyLinks) => setSettings({ ...settings, footerPolicyLinks })} />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div><label className={label}>Social icons label</label><input value={settings.footerFollowLabel || ""} onChange={(e) => setSettings({ ...settings, footerFollowLabel: e.target.value })} className={input} placeholder="Follow:" /></div>
+                  <div><label className={label}>License label</label><input value={settings.footerLicenseLabel || ""} onChange={(e) => setSettings({ ...settings, footerLicenseLabel: e.target.value })} className={input} placeholder="License #" /></div>
+                </div>
+                <div><label className={label}>Copyright line</label><input value={settings.footerCopyright || ""} onChange={(e) => setSettings({ ...settings, footerCopyright: e.target.value })} className={input} placeholder="Shown exactly as entered. Leave blank to hide." /></div>
               </div>
               <div>
                 <label className={label}>Footer Newsletter Title</label>
@@ -1922,6 +2030,12 @@ export default function AdminDashboard() {
               <div>
                 <label className={label}>Footer Newsletter Description</label>
                 <textarea value={settings.newsletterDescription || ""} onChange={(e) => setSettings({ ...settings, newsletterDescription: e.target.value })} rows={2} className={input} placeholder="Shown under the newsletter title" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div><label className={label}>Newsletter email placeholder</label><input value={settings.newsletterPlaceholder || ""} onChange={(e) => setSettings({ ...settings, newsletterPlaceholder: e.target.value })} className={input} /></div>
+                <div><label className={label}>Newsletter button label</label><input value={settings.newsletterButtonLabel || ""} onChange={(e) => setSettings({ ...settings, newsletterButtonLabel: e.target.value })} className={input} /></div>
+                <div><label className={label}>Newsletter success title</label><input value={settings.newsletterSuccessTitle || ""} onChange={(e) => setSettings({ ...settings, newsletterSuccessTitle: e.target.value })} className={input} /></div>
+                <div><label className={label}>Newsletter success message</label><input value={settings.newsletterSuccessMessage || ""} onChange={(e) => setSettings({ ...settings, newsletterSuccessMessage: e.target.value })} className={input} /></div>
               </div>
               <div className="pt-2">
                 <h4 className="font-serif font-bold text-base text-[#1a3a5c]">Legal & Policy Pages</h4>
